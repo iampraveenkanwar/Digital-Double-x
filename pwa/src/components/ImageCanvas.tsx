@@ -16,6 +16,7 @@ interface ImageCanvasProps {
   animationState?: AnimationStateSnapshot;
   showWaypoints?: boolean;
   onTapNormalized?: (point: NormalizedPoint) => void;
+  onDragWaypoint?: (waypointNumber: 1 | 2 | 3, point: NormalizedPoint) => void;
   className?: string;
 }
 
@@ -26,17 +27,20 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
   animationState,
   showWaypoints = false,
   onTapNormalized,
+  onDragWaypoint,
   className,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const draggingWaypointRef = useRef<1 | 2 | 3 | null>(null);
+  const didDragRef = useRef<boolean>(false);
+
   const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
   const [viewSize, setViewSize] = useState<{ width: number; height: number }>({
     width: 0,
     height: 0,
   });
 
-  // Load HTMLImageElement when imageSrc changes
   useEffect(() => {
     if (!imageSrc) {
       setLoadedImage(null);
@@ -57,7 +61,6 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
     };
   }, [imageSrc]);
 
-  // Observe container dimensions
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -74,7 +77,6 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
     return () => observer.disconnect();
   }, []);
 
-  // Render image + overlay
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || viewSize.width <= 0 || viewSize.height <= 0) return;
@@ -103,7 +105,6 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
 
       ctx.drawImage(loadedImage, rect.x, rect.y, rect.width, rect.height);
 
-      // Live X-Mark overlay
       if (animationState && animationState.currentOpacity > 0.001) {
         const size = markPointSize(
           xMarkConfig.markSize,
@@ -139,70 +140,66 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
         );
       }
 
-      // Waypoint pins in configuration / performer placement mode
       if (showWaypoints) {
-        const originPt = viewPointFromNormalized(
-          xMarkConfig.initialPosition,
-          loadedImage.naturalWidth,
-          loadedImage.naturalHeight,
-          viewSize.width,
-          viewSize.height,
-          contentMode
-        );
+        const allPoints: Array<{ num: number; pt: { x: number; y: number }; isOrigin: boolean }> = [
+          {
+            num: 1,
+            pt: viewPointFromNormalized(
+              xMarkConfig.initialPosition,
+              loadedImage.naturalWidth,
+              loadedImage.naturalHeight,
+              viewSize.width,
+              viewSize.height,
+              contentMode
+            ),
+            isOrigin: true,
+          },
+        ];
 
-        if (xMarkConfig.destinationPositions.length > 0) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(184, 163, 122, 0.75)';
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([4, 4]);
-          ctx.beginPath();
-          ctx.moveTo(originPt.x, originPt.y);
-          for (const dest of xMarkConfig.destinationPositions) {
-            const pt = viewPointFromNormalized(
+        xMarkConfig.destinationPositions.forEach((dest, idx) => {
+          allPoints.push({
+            num: idx + 2,
+            pt: viewPointFromNormalized(
               dest,
               loadedImage.naturalWidth,
               loadedImage.naturalHeight,
               viewSize.width,
               viewSize.height,
               contentMode
-            );
-            ctx.lineTo(pt.x, pt.y);
+            ),
+            isOrigin: false,
+          });
+        });
+
+        if (allPoints.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(45, 212, 191, 0.78)';
+          ctx.lineWidth = 1.75;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(allPoints[0].pt.x, allPoints[0].pt.y);
+          for (let i = 1; i < allPoints.length; i++) {
+            ctx.lineTo(allPoints[i].pt.x, allPoints[i].pt.y);
           }
           ctx.stroke();
           ctx.restore();
         }
 
-        // Origin ring
-        ctx.save();
-        ctx.fillStyle = 'rgba(7, 7, 9, 0.8)';
-        ctx.strokeStyle = '#b8a37a';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(originPt.x, originPt.y, 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-
-        // Destination badges
-        xMarkConfig.destinationPositions.forEach((dest, idx) => {
-          const pt = viewPointFromNormalized(
-            dest,
-            loadedImage.naturalWidth,
-            loadedImage.naturalHeight,
-            viewSize.width,
-            viewSize.height,
-            contentMode
-          );
+        allPoints.forEach(({ num, pt, isOrigin }) => {
           ctx.save();
-          ctx.fillStyle = '#c8ccd4';
+          ctx.fillStyle = isOrigin ? '#10b981' : '#e2e8f0';
+          ctx.strokeStyle = '#050816';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#070709';
-          ctx.font = 'bold 9px ui-monospace, Menlo, monospace';
+          ctx.stroke();
+
+          ctx.fillStyle = '#050816';
+          ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(String(idx + 1), pt.x, pt.y + 0.5);
+          ctx.fillText(String(num), pt.x, pt.y + 0.5);
           ctx.restore();
         });
       }
@@ -211,15 +208,12 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
     ctx.restore();
   }, [loadedImage, viewSize, contentMode, xMarkConfig, animationState, showWaypoints]);
 
-  const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!onTapNormalized || !loadedImage || !canvasRef.current) return;
+  const toNormalized = (clientX: number, clientY: number): NormalizedPoint | null => {
+    if (!loadedImage || !canvasRef.current) return null;
     const bounds = canvasRef.current.getBoundingClientRect();
-    const viewX = e.clientX - bounds.left;
-    const viewY = e.clientY - bounds.top;
-
-    const normalized = normalizedPointFromView(
-      viewX,
-      viewY,
+    return normalizedPointFromView(
+      clientX - bounds.left,
+      clientY - bounds.top,
       loadedImage.naturalWidth,
       loadedImage.naturalHeight,
       bounds.width,
@@ -227,15 +221,82 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
       contentMode,
       true
     );
-    onTapNormalized(normalized);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!showWaypoints || !onDragWaypoint || !loadedImage || !canvasRef.current) return;
+    const bounds = canvasRef.current.getBoundingClientRect();
+    const vx = e.clientX - bounds.left;
+    const vy = e.clientY - bounds.top;
+
+    const candidates: Array<{ num: 1 | 2 | 3; norm: NormalizedPoint }> = [
+      { num: 1, norm: xMarkConfig.initialPosition },
+    ];
+    if (xMarkConfig.destinationPositions[0]) {
+      candidates.push({ num: 2, norm: xMarkConfig.destinationPositions[0] });
+    }
+    if (xMarkConfig.destinationPositions[1]) {
+      candidates.push({ num: 3, norm: xMarkConfig.destinationPositions[1] });
+    }
+
+    for (const c of candidates) {
+      const pt = viewPointFromNormalized(
+        c.norm,
+        loadedImage.naturalWidth,
+        loadedImage.naturalHeight,
+        bounds.width,
+        bounds.height,
+        contentMode
+      );
+      if (Math.hypot(vx - pt.x, vy - pt.y) <= 24) {
+        draggingWaypointRef.current = c.num;
+        didDragRef.current = false;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const wp = draggingWaypointRef.current;
+    if (!wp || !onDragWaypoint) return;
+    const norm = toNormalized(e.clientX, e.clientY);
+    if (!norm) return;
+    didDragRef.current = true;
+    onDragWaypoint(wp, norm);
+  };
+
+  const handlePointerUp = () => {
+    draggingWaypointRef.current = null;
+  };
+
+  const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (didDragRef.current) {
+      didDragRef.current = false;
+      return;
+    }
+    if (!onTapNormalized) return;
+    const normalized = toNormalized(e.clientX, e.clientY);
+    if (normalized) {
+      onTapNormalized(normalized);
+    }
   };
 
   return (
     <div ref={containerRef} className={className} style={{ width: '100%', height: '100%' }}>
       <canvas
         ref={canvasRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onClick={handleClick}
-        style={{ width: '100%', height: '100%', display: 'block' }}
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'block',
+          touchAction: showWaypoints && onDragWaypoint ? 'none' : 'manipulation',
+        }}
       />
     </div>
   );

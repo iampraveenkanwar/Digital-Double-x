@@ -1,0 +1,6 @@
+node_modules/
+pwa/node_modules/
+pwa/dist/
+.DS_Store
+build/
+*.xcuserstate

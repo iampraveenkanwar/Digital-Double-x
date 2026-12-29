@@ -217,4 +217,82 @@ describe('AnimationEngine', () => {
     expect(autoEngine.getState().currentNormalizedPosition).toEqual({ x: 0.4, y: 0.4 });
     autoEngine.destroy();
   });
+
+  it('executes 4-step routine via handleTouchTrigger and handleRemoteTrigger with autoDelay chaining', async () => {
+    const config: XMarkConfig = {
+      ...makeFastConfig([
+        { x: 0.36, y: 0.42 },
+        { x: 0.62, y: 0.34 },
+      ]),
+      step2: { trigger: 'touch', delaySeconds: 0.02, speedSeconds: 0.05, transitionStyle: 'move' },
+      step3: { trigger: 'autoDelay', delaySeconds: 0.02, speedSeconds: 0.05, transitionStyle: 'jump' },
+      step4: { trigger: 'remote', delaySeconds: 0.02, fadeDuration: 0.05, mode: 'shrinkVanish' },
+    };
+    const engine = new AnimationEngine(config);
+
+    expect(engine.getState().currentStepNumber).toBe(0);
+
+    // Step 1: Touch at hidden -> appears at origin (step 1)
+    await engine.handleTouchTrigger();
+    expect(engine.getState().currentStepNumber).toBe(1);
+    expect(engine.getState().stage).toEqual({ type: 'atOrigin' });
+
+    // Non-matching remote trigger at step 1 should NOT advance step 2 (which requires 'touch')
+    await engine.handleRemoteTrigger();
+    expect(engine.getState().currentStepNumber).toBe(1);
+
+    // Step 2: Touch triggers Step 2 -> autoDelay chains Step 3 (jump) -> stops at step 3 waiting for remote
+    await engine.handleTouchTrigger();
+    expect(engine.getState().currentStepNumber).toBe(3);
+    expect(engine.getState().currentNormalizedPosition).toEqual({ x: 0.62, y: 0.34 });
+
+    // Non-matching touch trigger at step 3 should NOT advance step 4 (which requires 'remote')
+    await engine.handleTouchTrigger();
+    expect(engine.getState().currentStepNumber).toBe(3);
+
+    // Step 4: Remote triggers shrinkVanish -> step 4 vanished
+    await engine.handleRemoteTrigger();
+    expect(engine.getState().currentStepNumber).toBe(4);
+    expect(engine.getState().stage).toEqual({ type: 'vanished' });
+    expect(engine.getState().vanishProgress).toBe(1);
+    engine.destroy();
+  });
+
+  it('supports step4 fadeOut and fadeIn modes', async () => {
+    const fadeOutEngine = new AnimationEngine({
+      ...makeFastConfig([
+        { x: 0.3, y: 0.3 },
+        { x: 0.7, y: 0.7 },
+      ]),
+      step2: { trigger: 'autoDelay', delaySeconds: 0.01, speedSeconds: 0.05, transitionStyle: 'jump' },
+      step3: { trigger: 'autoDelay', delaySeconds: 0.01, speedSeconds: 0.05, transitionStyle: 'jump' },
+      step4: { trigger: 'touch', delaySeconds: 0.01, fadeDuration: 0.05, mode: 'fadeOut' },
+    });
+
+    await fadeOutEngine.handleTouchTrigger();
+    expect(fadeOutEngine.getState().currentStepNumber).toBe(3);
+    await fadeOutEngine.handleTouchTrigger();
+    expect(fadeOutEngine.getState().currentStepNumber).toBe(4);
+    expect(fadeOutEngine.getState().stage).toEqual({ type: 'vanished' });
+    expect(fadeOutEngine.getState().currentScale).toBe(1);
+    fadeOutEngine.destroy();
+
+    const fadeInEngine = new AnimationEngine({
+      ...makeFastConfig([
+        { x: 0.3, y: 0.3 },
+        { x: 0.7, y: 0.7 },
+      ]),
+      step2: { trigger: 'autoDelay', delaySeconds: 0.01, speedSeconds: 0.05, transitionStyle: 'jump' },
+      step3: { trigger: 'autoDelay', delaySeconds: 0.01, speedSeconds: 0.05, transitionStyle: 'jump' },
+      step4: { trigger: 'touch', delaySeconds: 0.01, fadeDuration: 0.05, mode: 'fadeIn' },
+    });
+
+    await fadeInEngine.handleTouchTrigger();
+    expect(fadeInEngine.getState().currentStepNumber).toBe(3);
+    await fadeInEngine.handleTouchTrigger();
+    expect(fadeInEngine.getState().currentStepNumber).toBe(4);
+    expect(fadeInEngine.getState().stage).toEqual({ type: 'atDestination' });
+    expect(fadeInEngine.getState().currentOpacity).toBeCloseTo(0.85, 3);
+    fadeInEngine.destroy();
+  });
 });

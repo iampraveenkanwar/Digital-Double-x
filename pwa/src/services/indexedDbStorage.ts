@@ -1,10 +1,14 @@
-import { DEFAULT_ROUTINE_CONFIG, RoutineConfig } from '../types/mirage';
+import { DEFAULT_ROUTINE_CONFIG, GalleryPhoto, RoutineConfig } from '../types/mirage';
 
 const DB_NAME = 'project-mirage-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NAME = 'mirageStore';
+const PHOTOS_STORE = 'photos';
+const GALLERY_STORE = 'gallery';
+
 const KEY_ROUTINE_CONFIG = 'routineConfig';
 const KEY_TARGET_PHOTO = 'targetPhotoBlob';
+const KEY_HOME_SCREEN = 'homeScreen';
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -20,6 +24,12 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME);
       }
+      if (!db.objectStoreNames.contains(PHOTOS_STORE)) {
+        db.createObjectStore(PHOTOS_STORE);
+      }
+      if (!db.objectStoreNames.contains(GALLERY_STORE)) {
+        db.createObjectStore(GALLERY_STORE, { keyPath: 'id' });
+      }
     };
 
     request.onsuccess = () => resolve(request.result);
@@ -27,28 +37,32 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-async function putValue<T>(key: string, value: T): Promise<void> {
+async function putValue<T>(storeName: string, key: string | undefined, value: T): Promise<void> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
-    store.put(value, key);
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    if (key !== undefined) {
+      store.put(value, key);
+    } else {
+      store.put(value);
+    }
     tx.oncomplete = () => {
       db.close();
       resolve();
     };
     tx.onerror = () => {
       db.close();
-      reject(tx.error ?? new Error(`Failed to save ${key} in IndexedDB.`));
+      reject(tx.error ?? new Error(`Failed to save to ${storeName} in IndexedDB.`));
     };
   });
 }
 
-async function getValue<T>(key: string): Promise<T | null> {
+async function getValue<T>(storeName: string, key: string): Promise<T | null> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
-    const store = tx.objectStore(STORE_NAME);
+    const tx = db.transaction(storeName, 'readonly');
+    const store = tx.objectStore(storeName);
     const request = store.get(key);
     request.onsuccess = () => {
       db.close();
@@ -56,16 +70,33 @@ async function getValue<T>(key: string): Promise<T | null> {
     };
     request.onerror = () => {
       db.close();
-      reject(request.error ?? new Error(`Failed to load ${key} from IndexedDB.`));
+      reject(request.error ?? new Error(`Failed to load ${key} from ${storeName} in IndexedDB.`));
     };
   });
 }
 
-async function deleteValue(key: string): Promise<void> {
+async function getAllValues<T>(storeName: string): Promise<T[]> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    const store = tx.objectStore(STORE_NAME);
+    const tx = db.transaction(storeName, 'readonly');
+    const store = tx.objectStore(storeName);
+    const request = store.getAll();
+    request.onsuccess = () => {
+      db.close();
+      resolve((request.result as T[] | undefined) ?? []);
+    };
+    request.onerror = () => {
+      db.close();
+      reject(request.error ?? new Error(`Failed to load records from ${storeName} in IndexedDB.`));
+    };
+  });
+}
+
+async function deleteValue(storeName: string, key: string): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
     store.delete(key);
     tx.oncomplete = () => {
       db.close();
@@ -73,14 +104,14 @@ async function deleteValue(key: string): Promise<void> {
     };
     tx.onerror = () => {
       db.close();
-      reject(tx.error ?? new Error(`Failed to delete ${key} from IndexedDB.`));
+      reject(tx.error ?? new Error(`Failed to delete ${key} from ${storeName} in IndexedDB.`));
     };
   });
 }
 
 export async function saveRoutineConfig(config: RoutineConfig): Promise<void> {
   try {
-    await putValue(KEY_ROUTINE_CONFIG, config);
+    await putValue(STORE_NAME, KEY_ROUTINE_CONFIG, config);
   } catch {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(KEY_ROUTINE_CONFIG, JSON.stringify(config));
@@ -90,31 +121,16 @@ export async function saveRoutineConfig(config: RoutineConfig): Promise<void> {
 
 export async function loadRoutineConfig(): Promise<RoutineConfig> {
   try {
-    const stored = await getValue<RoutineConfig>(KEY_ROUTINE_CONFIG);
+    const stored = await getValue<RoutineConfig>(STORE_NAME, KEY_ROUTINE_CONFIG);
     if (stored) {
-      return {
-        ...DEFAULT_ROUTINE_CONFIG,
-        ...stored,
-        xMark: {
-          ...DEFAULT_ROUTINE_CONFIG.xMark,
-          ...(stored.xMark ?? {}),
-        },
-      };
+      return mergeRoutineDefaults(stored);
     }
   } catch {
     if (typeof localStorage !== 'undefined') {
       const raw = localStorage.getItem(KEY_ROUTINE_CONFIG);
       if (raw) {
         try {
-          const parsed = JSON.parse(raw) as Partial<RoutineConfig>;
-          return {
-            ...DEFAULT_ROUTINE_CONFIG,
-            ...parsed,
-            xMark: {
-              ...DEFAULT_ROUTINE_CONFIG.xMark,
-              ...(parsed.xMark ?? {}),
-            },
-          };
+          return mergeRoutineDefaults(JSON.parse(raw) as Partial<RoutineConfig>);
         } catch {
           return DEFAULT_ROUTINE_CONFIG;
         }
@@ -124,26 +140,103 @@ export async function loadRoutineConfig(): Promise<RoutineConfig> {
   return DEFAULT_ROUTINE_CONFIG;
 }
 
+function mergeRoutineDefaults(stored: Partial<RoutineConfig>): RoutineConfig {
+  const storedX = stored.xMark;
+  return {
+    ...DEFAULT_ROUTINE_CONFIG,
+    ...stored,
+    xMark: {
+      ...DEFAULT_ROUTINE_CONFIG.xMark,
+      ...(storedX ?? {}),
+      step2: {
+        ...DEFAULT_ROUTINE_CONFIG.xMark.step2,
+        ...(storedX?.step2 ?? {}),
+      },
+      step3: {
+        ...DEFAULT_ROUTINE_CONFIG.xMark.step3,
+        ...(storedX?.step3 ?? {}),
+      },
+      step4: {
+        ...DEFAULT_ROUTINE_CONFIG.xMark.step4,
+        ...(storedX?.step4 ?? {}),
+      },
+    },
+  };
+}
+
 export async function saveTargetPhoto(blob: Blob | null): Promise<void> {
   if (!blob) {
-    await deleteValue(KEY_TARGET_PHOTO);
+    await deleteValue(STORE_NAME, KEY_TARGET_PHOTO);
     return;
   }
-  await putValue(KEY_TARGET_PHOTO, blob);
+  await putValue(STORE_NAME, KEY_TARGET_PHOTO, blob);
 }
 
 export async function loadTargetPhoto(): Promise<Blob | null> {
   try {
-    return await getValue<Blob>(KEY_TARGET_PHOTO);
+    return await getValue<Blob>(STORE_NAME, KEY_TARGET_PHOTO);
   } catch {
     return null;
   }
 }
 
+export async function saveHomeScreenPhoto(blob: Blob | null): Promise<void> {
+  if (!blob) {
+    await deleteValue(PHOTOS_STORE, KEY_HOME_SCREEN);
+    return;
+  }
+  await putValue(PHOTOS_STORE, KEY_HOME_SCREEN, blob);
+}
+
+export async function loadHomeScreenPhoto(): Promise<Blob | null> {
+  try {
+    return await getValue<Blob>(PHOTOS_STORE, KEY_HOME_SCREEN);
+  } catch {
+    return null;
+  }
+}
+
+export async function saveGalleryPhoto(
+  blob: Blob,
+  width = 0,
+  height = 0
+): Promise<GalleryPhoto> {
+  const dataUrl = await blobToDataUrl(blob);
+  const id =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  const entry: GalleryPhoto = {
+    id,
+    createdAt: Date.now(),
+    dataUrl,
+    width,
+    height,
+  };
+
+  await putValue(GALLERY_STORE, undefined, entry);
+  return entry;
+}
+
+export async function loadGalleryPhotos(): Promise<GalleryPhoto[]> {
+  try {
+    const items = await getAllValues<GalleryPhoto>(GALLERY_STORE);
+    return items.sort((a, b) => b.createdAt - a.createdAt);
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteGalleryPhoto(id: string): Promise<void> {
+  await deleteValue(GALLERY_STORE, id);
+}
+
 export async function clearAllStorage(): Promise<void> {
   try {
-    await deleteValue(KEY_ROUTINE_CONFIG);
-    await deleteValue(KEY_TARGET_PHOTO);
+    await deleteValue(STORE_NAME, KEY_ROUTINE_CONFIG);
+    await deleteValue(STORE_NAME, KEY_TARGET_PHOTO);
+    await deleteValue(PHOTOS_STORE, KEY_HOME_SCREEN);
   } catch {
     // Ignore cleanup errors
   }

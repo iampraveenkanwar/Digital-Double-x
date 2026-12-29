@@ -1,11 +1,15 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { renderXMarkFromConfig } from '../effects/xMarkRenderer';
+import { AnimationEngine, AnimationStateSnapshot } from '../engine/animationEngine';
 import {
   CanvasContentMode,
   NormalizedPoint,
-  PerformanceGestureType,
   RoutineConfig,
+  Step4Config,
+  Step4Mode,
+  StepConfig,
+  StepTriggerType,
   TransitionStyle,
-  TriggerMode,
   XMarkConfig,
 } from '../types/mirage';
 import { CameraModal } from './CameraModal';
@@ -13,9 +17,13 @@ import { ImageCanvas } from './ImageCanvas';
 
 interface ConfigurationModeProps {
   imageSrc: string | null;
+  homeScreenSrc: string | null;
   config: RoutineConfig;
+  engine: AnimationEngine;
+  animationState: AnimationStateSnapshot;
   onUpdateConfig: (next: RoutineConfig) => void;
-  onSavePhotoBlob: (blob: Blob | null) => void;
+  onSavePhotoBlob: (blob: Blob | null, width?: number, height?: number) => void;
+  onSaveHomeScreenBlob: (blob: Blob | null) => void;
   onResetAll: () => void;
 }
 
@@ -29,16 +37,87 @@ const INK_PRESETS = [
 
 export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
   imageSrc,
+  homeScreenSrc,
   config,
+  engine,
+  animationState,
   onUpdateConfig,
   onSavePhotoBlob,
+  onSaveHomeScreenBlob,
   onResetAll,
 }) => {
   const [cameraOpen, setCameraOpen] = useState(false);
-  const [tapMode, setTapMode] = useState<'origin' | 'destination'>('origin');
+  const [learningKey, setLearningKey] = useState(false);
+  const [cameraPermStatus, setCameraPermStatus] = useState<string>('Unknown');
+  const [swReady, setSwReady] = useState<boolean>(false);
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const homeInputRef = useRef<HTMLInputElement | null>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const { xMark } = config;
+
+  // Check health status (Camera permission & Service Worker)
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistration().then((reg) => {
+        setSwReady(Boolean(reg));
+      });
+    }
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions
+        .query({ name: 'camera' as PermissionName })
+        .then((res) => setCameraPermStatus(res.state))
+        .catch(() => setCameraPermStatus('Prompt on use'));
+    } else {
+      setCameraPermStatus('Prompt on use');
+    }
+  }, []);
+
+  // Learn Key listener
+  useEffect(() => {
+    if (!learningKey) return;
+    const handleKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      const detected = e.key || e.code;
+      onUpdateConfig({ ...config, remoteKeyCode: detected });
+      setLearningKey(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [learningKey, config, onUpdateConfig]);
+
+  // Live X-Mark Preview Canvas
+  useEffect(() => {
+    const canvas = previewCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const w = 160;
+    const h = 90;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = '#d4b499';
+    ctx.fillRect(0, 0, w, h);
+
+    renderXMarkFromConfig(
+      ctx,
+      xMark,
+      w / 2,
+      h / 2,
+      Math.min(w, h) * (xMark.markSize * 5.2),
+      xMark.opacity,
+      1.0,
+      0,
+      0
+    );
+    ctx.restore();
+  }, [xMark]);
 
   const updateXMark = (patch: Partial<XMarkConfig>) => {
     onUpdateConfig({
@@ -47,14 +126,24 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
     });
   };
 
-  const handleCanvasTap = (point: NormalizedPoint) => {
-    if (tapMode === 'origin') {
+  const handleDragWaypoint = (wp: 1 | 2 | 3, point: NormalizedPoint) => {
+    if (wp === 1) {
       updateXMark({ initialPosition: point });
-    } else {
-      updateXMark({
-        destinationPositions: [...xMark.destinationPositions, point],
-      });
+      return;
     }
+    const nextDest = [...xMark.destinationPositions];
+    while (nextDest.length < 2) {
+      nextDest.push({ x: 0.5, y: 0.5 });
+    }
+    nextDest[wp - 2] = point;
+    updateXMark({ destinationPositions: nextDest });
+  };
+
+  const handleHomeHotspotTap = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    onUpdateConfig({ ...config, homeScreenHotspot: { x, y } });
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -64,8 +153,15 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
     e.target.value = '';
   };
 
+  const handleHomeFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    onSaveHomeScreenBlob(file);
+    e.target.value = '';
+  };
+
   return (
-    <div className="mirage-scroll">
+    <div className="mirage-scroll aurora-bg">
       <div className="mirage-container">
         <div className="mirage-header">
           <div>
@@ -74,13 +170,11 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
           </div>
         </div>
 
-        {/* Target Photograph */}
+        {/* SECTION A: Target Photo, Home Screen & Waypoints 1-3 */}
         <div>
           <div className="mirage-section-header">
-            <span>Target Photograph</span>
-            <span className="mirage-section-trailing">
-              {imageSrc ? 'Ready' : 'No Image'}
-            </span>
+            <span>A · Target Photo &amp; Waypoints (1–3)</span>
+            <span className="mirage-section-trailing">Drag 1 · 2 · 3</span>
           </div>
           <div className="mirage-card">
             {imageSrc ? (
@@ -90,12 +184,12 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
                   contentMode={config.aspectMode}
                   xMarkConfig={xMark}
                   showWaypoints
-                  onTapNormalized={handleCanvasTap}
+                  onDragWaypoint={handleDragWaypoint}
                 />
               </div>
             ) : (
               <div className="mirage-empty-box">
-                <div>Capture or import a spectator&apos;s palm photograph.</div>
+                <div>Capture or import a spectator&apos;s palm photograph to place Waypoints 1–3.</div>
               </div>
             )}
 
@@ -120,107 +214,113 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
                 className="mirage-btn"
                 onClick={() => fileInputRef.current?.click()}
               >
-                Photo Library
+                Import Photo
               </button>
             </div>
 
             {imageSrc && (
-              <button
-                type="button"
-                className="mirage-btn mirage-btn-danger"
-                onClick={() => onSavePhotoBlob(null)}
-              >
-                Clear Photograph
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Tap Placement */}
-        {imageSrc && (
-          <div>
-            <div className="mirage-section-header">
-              <span>Tap Placement</span>
-              <span className="mirage-section-trailing">
-                {xMark.destinationPositions.length} Waypoints
-              </span>
-            </div>
-            <div className="mirage-card">
-              <div className="mirage-segmented">
-                <button
-                  type="button"
-                  className={tapMode === 'origin' ? 'active' : ''}
-                  onClick={() => setTapMode('origin')}
-                >
-                  Set Origin
-                </button>
-                <button
-                  type="button"
-                  className={tapMode === 'destination' ? 'active' : ''}
-                  onClick={() => setTapMode('destination')}
-                >
-                  Add Waypoint
-                </button>
-              </div>
               <div className="mirage-row">
-                <span className="mirage-mono" style={{ fontSize: 11 }}>
-                  Origin: ({xMark.initialPosition.x.toFixed(2)}, {xMark.initialPosition.y.toFixed(2)})
+                <span className="mirage-mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                  1:({xMark.initialPosition.x.toFixed(2)},{xMark.initialPosition.y.toFixed(2)})
+                  {xMark.destinationPositions[0]
+                    ? ` · 2:(${xMark.destinationPositions[0].x.toFixed(2)},${xMark.destinationPositions[0].y.toFixed(2)})`
+                    : ''}
+                  {xMark.destinationPositions[1]
+                    ? ` · 3:(${xMark.destinationPositions[1].x.toFixed(2)},${xMark.destinationPositions[1].y.toFixed(2)})`
+                    : ''}
                 </span>
-                {xMark.destinationPositions.length > 0 && (
-                  <button
-                    type="button"
-                    className="mirage-btn mirage-btn-danger"
-                    style={{ padding: '6px 10px', fontSize: 11 }}
-                    onClick={() => updateXMark({ destinationPositions: [] })}
-                  >
-                    Clear Waypoints
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="mirage-btn mirage-btn-danger"
+                  style={{ padding: '6px 10px', fontSize: 11 }}
+                  onClick={() => onSavePhotoBlob(null)}
+                >
+                  Clear
+                </button>
               </div>
-            </div>
-          </div>
-        )}
+            )}
 
-        {/* Transition & Trigger Mode */}
-        <div>
-          <div className="mirage-section-header">
-            <span>Transition &amp; Trigger Mode</span>
-          </div>
-          <div className="mirage-card">
-            <div className="mirage-segmented">
-              {(['move', 'jump'] as TransitionStyle[]).map((style) => (
+            {/* Home Screen Screenshot & Camera Hotspot */}
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
+              <div className="mirage-row" style={{ marginBottom: 8 }}>
+                <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  Fake Home Screen &amp; Camera Hotspot
+                </span>
+                <input
+                  ref={homeInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleHomeFileChange}
+                  style={{ display: 'none' }}
+                />
                 <button
-                  key={style}
                   type="button"
-                  className={xMark.transitionStyle === style ? 'active' : ''}
-                  onClick={() => updateXMark({ transitionStyle: style })}
+                  className="mirage-btn"
+                  style={{ padding: '6px 10px', fontSize: 11 }}
+                  onClick={() => homeInputRef.current?.click()}
                 >
-                  {style === 'move' ? 'Move (Slide)' : 'Jump (Snap)'}
+                  {homeScreenSrc ? 'Replace' : 'Upload Screenshot'}
                 </button>
-              ))}
-            </div>
+              </div>
 
-            <div className="mirage-segmented mirage-segmented-3">
-              {(['hybrid', 'autoDelay', 'manualStep'] as TriggerMode[]).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className={xMark.triggerMode === mode ? 'active' : ''}
-                  onClick={() => updateXMark({ triggerMode: mode })}
+              {homeScreenSrc && (
+                <div
+                  onClick={handleHomeHotspotTap}
+                  style={{
+                    position: 'relative',
+                    width: 140,
+                    aspectRatio: '9 / 19.5',
+                    margin: '0 auto',
+                    borderRadius: 14,
+                    overflow: 'hidden',
+                    border: '1px solid var(--border-strong)',
+                    cursor: 'crosshair',
+                  }}
                 >
-                  {mode === 'hybrid' ? 'Hybrid' : mode === 'autoDelay' ? 'Auto Delay' : 'Manual Step'}
-                </button>
-              ))}
+                  <img
+                    src={homeScreenSrc}
+                    alt="Home Screen Preview"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: `${config.homeScreenHotspot.x * 100}%`,
+                      top: `${config.homeScreenHotspot.y * 100}%`,
+                      width: 28,
+                      height: 28,
+                      transform: 'translate(-50%, -50%)',
+                      borderRadius: 8,
+                      border: '2px solid #10b981',
+                      background: 'rgba(16, 185, 129, 0.25)',
+                      pointerEvents: 'none',
+                    }}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        {/* X-Mark Styling */}
+        {/* SECTION B: X Appearance + Live Preview */}
         <div>
           <div className="mirage-section-header">
-            <span>X-Mark Appearance</span>
+            <span>B · X-Mark Appearance</span>
+            <span className="mirage-section-trailing">Live Skin Preview</span>
           </div>
           <div className="mirage-card">
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <canvas
+                ref={previewCanvasRef}
+                style={{
+                  width: 160,
+                  height: 90,
+                  borderRadius: 10,
+                  border: '1px solid var(--border-strong)',
+                }}
+              />
+            </div>
+
             <RangeRow
               label="Thickness"
               value={xMark.strokeWidth}
@@ -310,59 +410,57 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
           </div>
         </div>
 
-        {/* Routine Timing */}
+        {/* SECTION C: Routine, Timing & Per-Step Triggers (Steps 2-4) */}
         <div>
           <div className="mirage-section-header">
-            <span>Routine Timing</span>
+            <span>C · Routine &amp; Per-Step Triggers</span>
           </div>
           <div className="mirage-card">
-            <RangeRow
-              label="Appear Duration"
-              value={xMark.appearDuration}
-              min={0.1}
-              max={2.0}
-              step={0.05}
-              suffix="s"
-              decimals={2}
-              onChange={(v) => updateXMark({ appearDuration: v })}
+            <StepEditor
+              title="Step 2 (Waypoint 1 → 2)"
+              step={xMark.step2}
+              onChange={(next) => updateXMark({ step2: next })}
             />
-            <RangeRow
-              label="Move Delay"
-              value={xMark.moveDelay}
-              min={0}
-              max={3.0}
-              step={0.05}
-              suffix="s"
-              decimals={2}
-              onChange={(v) => updateXMark({ moveDelay: v })}
-            />
-            <RangeRow
-              label="Move Duration"
-              value={xMark.moveDuration}
-              min={0.2}
-              max={4.0}
-              step={0.05}
-              suffix="s"
-              decimals={2}
-              onChange={(v) => updateXMark({ moveDuration: v })}
-            />
-            <RangeRow
-              label="Vanish Duration"
-              value={xMark.vanishDuration}
-              min={0.1}
-              max={2.0}
-              step={0.05}
-              suffix="s"
-              decimals={2}
-              onChange={(v) => updateXMark({ vanishDuration: v })}
-            />
+
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
+              <StepEditor
+                title="Step 3 (Waypoint 2 → 3)"
+                step={xMark.step3}
+                onChange={(next) => updateXMark({ step3: next })}
+              />
+            </div>
+
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
+              <Step4Editor
+                step4={xMark.step4}
+                onChange={(next) => updateXMark({ step4: next })}
+              />
+            </div>
+
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
+              <div className="mirage-row">
+                <div>
+                  <div style={{ fontSize: 13 }}>Remote Key</div>
+                  <div className="mirage-mono" style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                    {config.remoteKeyCode}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={`mirage-btn ${learningKey ? 'mirage-btn-highlight' : ''}`}
+                  onClick={() => setLearningKey((prev) => !prev)}
+                >
+                  {learningKey ? 'Press Any Key…' : 'Learn Key'}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Camera & Stealth Settings */}
+        {/* SECTION D: Camera & Stealth Settings */}
         <div>
           <div className="mirage-section-header">
-            <span>Camera &amp; Performance Stealth</span>
+            <span>D · Camera &amp; Stealth</span>
           </div>
           <div className="mirage-card">
             <ToggleRow
@@ -380,7 +478,7 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
               }
             />
             <ToggleRow
-              label="Volume / Remote Trigger"
+              label="Remote / Volume Key Trigger"
               checked={config.volumeTriggerEnabled}
               onToggle={() =>
                 onUpdateConfig({
@@ -389,38 +487,6 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
                 })
               }
             />
-
-            <div className="mirage-segmented">
-              {(['cornerLongPress', 'tripleTap'] as PerformanceGestureType[]).map(
-                (gesture) => (
-                  <button
-                    key={gesture}
-                    type="button"
-                    className={config.performanceGesture === gesture ? 'active' : ''}
-                    onClick={() =>
-                      onUpdateConfig({ ...config, performanceGesture: gesture })
-                    }
-                  >
-                    {gesture === 'cornerLongPress' ? 'Corner Hold' : 'Triple Tap'}
-                  </button>
-                )
-              )}
-            </div>
-
-            {config.performanceGesture === 'cornerLongPress' && (
-              <RangeRow
-                label="Hold Duration"
-                value={config.longPressDuration}
-                min={0.4}
-                max={2.0}
-                step={0.1}
-                suffix="s"
-                decimals={1}
-                onChange={(v) =>
-                  onUpdateConfig({ ...config, longPressDuration: v })
-                }
-              />
-            )}
 
             <div className="mirage-segmented">
               {(['fit', 'fill'] as CanvasContentMode[]).map((mode) => (
@@ -434,6 +500,73 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
                 </button>
               ))}
             </div>
+
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+              Stealth Exit: <strong>3-finger swipe down</strong> anywhere or{' '}
+              <strong>2s bottom-right corner hold</strong> returns to Configure from Home, Camera, or Gallery.
+            </div>
+          </div>
+        </div>
+
+        {/* SECTION E: Performance Test Rehearsal & Health Checks */}
+        <div>
+          <div className="mirage-section-header">
+            <span>E · Rehearsal &amp; Health Checks</span>
+            <span className="mirage-section-trailing">
+              Step {animationState.currentStepNumber} / 4
+            </span>
+          </div>
+          <div className="mirage-card">
+            {imageSrc ? (
+              <div className="mirage-canvas-frame" style={{ height: 220 }}>
+                <ImageCanvas
+                  imageSrc={imageSrc}
+                  contentMode={config.aspectMode}
+                  xMarkConfig={xMark}
+                  animationState={animationState}
+                />
+              </div>
+            ) : (
+              <div className="mirage-empty-box" style={{ height: 100 }}>
+                Load a target photo above to rehearse Steps 1–4.
+              </div>
+            )}
+
+            <div className="mirage-btn-row">
+              <button
+                type="button"
+                className="mirage-btn mirage-btn-highlight"
+                onClick={() => engine.handleTouchTrigger()}
+              >
+                Test Touch
+              </button>
+              <button
+                type="button"
+                className="mirage-btn"
+                onClick={() => engine.handleRemoteTrigger()}
+              >
+                Test Remote
+              </button>
+            </div>
+            <button
+              type="button"
+              className="mirage-btn"
+              onClick={() => engine.reset()}
+            >
+              Reset Rehearsal
+            </button>
+
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 10 }}>
+              <HealthRow label="Camera Permission" ok={cameraPermStatus === 'granted'} text={cameraPermStatus} />
+              <HealthRow label="Target Photo Loaded" ok={Boolean(imageSrc)} text={imageSrc ? 'Ready' : 'Missing'} />
+              <HealthRow
+                label="Waypoints (1–3) Set"
+                ok={xMark.destinationPositions.length >= 2}
+                text={`${xMark.destinationPositions.length + 1} pts`}
+              />
+              <HealthRow label="Remote Key Configured" ok={Boolean(config.remoteKeyCode)} text={config.remoteKeyCode} />
+              <HealthRow label="Offline SW Ready" ok={swReady} text={swReady ? 'Cached' : 'Pending'} />
+            </div>
           </div>
         </div>
 
@@ -442,14 +575,17 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
           className="mirage-btn mirage-btn-solid-danger"
           onClick={onResetAll}
         >
-          Reset Configuration &amp; Photo
+          Reset Configuration &amp; Photos
         </button>
       </div>
 
       <CameraModal
         isOpen={cameraOpen}
         onClose={() => setCameraOpen(false)}
-        onCapture={(blob) => onSavePhotoBlob(blob)}
+        onCapture={(blob, w, h) => {
+          onSavePhotoBlob(blob, w, h);
+          setCameraOpen(false);
+        }}
         showGrid={config.showCameraGrid}
         onToggleGrid={() =>
           onUpdateConfig({ ...config, showCameraGrid: !config.showCameraGrid })
@@ -460,13 +596,139 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
   );
 };
 
-interface ToggleRowProps {
+const StepEditor: React.FC<{
+  title: string;
+  step: StepConfig;
+  onChange: (next: StepConfig) => void;
+}> = ({ title, step, onChange }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ fontSize: 13, fontWeight: 600 }}>{title}</div>
+    <div className="mirage-segmented mirage-segmented-3">
+      {(['autoDelay', 'touch', 'remote'] as StepTriggerType[]).map((trig) => (
+        <button
+          key={trig}
+          type="button"
+          className={step.trigger === trig ? 'active' : ''}
+          onClick={() => onChange({ ...step, trigger: trig })}
+        >
+          {trig === 'autoDelay' ? 'Auto' : trig === 'touch' ? 'Touch' : 'Remote'}
+        </button>
+      ))}
+    </div>
+
+    {step.trigger === 'autoDelay' && (
+      <RangeRow
+        label="Auto Delay"
+        value={step.delaySeconds}
+        min={1}
+        max={10}
+        step={0.5}
+        suffix="s"
+        decimals={1}
+        onChange={(v) => onChange({ ...step, delaySeconds: v })}
+      />
+    )}
+
+    <RangeRow
+      label="Speed Duration"
+      value={step.speedSeconds}
+      min={0.2}
+      max={4.0}
+      step={0.1}
+      suffix="s"
+      decimals={1}
+      onChange={(v) => onChange({ ...step, speedSeconds: v })}
+    />
+
+    <div className="mirage-segmented">
+      {(['move', 'jump'] as TransitionStyle[]).map((style) => (
+        <button
+          key={style}
+          type="button"
+          className={step.transitionStyle === style ? 'active' : ''}
+          onClick={() => onChange({ ...step, transitionStyle: style })}
+        >
+          {style === 'move' ? 'Smooth Move' : 'Instant Jump'}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+const Step4Editor: React.FC<{
+  step4: Step4Config;
+  onChange: (next: Step4Config) => void;
+}> = ({ step4, onChange }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ fontSize: 13, fontWeight: 600 }}>Step 4 (Final Reveal / Vanish)</div>
+    <div className="mirage-segmented mirage-segmented-3">
+      {(['autoDelay', 'touch', 'remote'] as StepTriggerType[]).map((trig) => (
+        <button
+          key={trig}
+          type="button"
+          className={step4.trigger === trig ? 'active' : ''}
+          onClick={() => onChange({ ...step4, trigger: trig })}
+        >
+          {trig === 'autoDelay' ? 'Auto' : trig === 'touch' ? 'Touch' : 'Remote'}
+        </button>
+      ))}
+    </div>
+
+    {step4.trigger === 'autoDelay' && (
+      <RangeRow
+        label="Auto Delay"
+        value={step4.delaySeconds}
+        min={1}
+        max={10}
+        step={0.5}
+        suffix="s"
+        decimals={1}
+        onChange={(v) => onChange({ ...step4, delaySeconds: v })}
+      />
+    )}
+
+    <RangeRow
+      label="Fade Duration"
+      value={step4.fadeDuration}
+      min={1}
+      max={10}
+      step={0.5}
+      suffix="s"
+      decimals={1}
+      onChange={(v) => onChange({ ...step4, fadeDuration: v })}
+    />
+
+    <div className="mirage-segmented mirage-segmented-3">
+      {(['shrinkVanish', 'fadeOut', 'fadeIn'] as Step4Mode[]).map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          className={step4.mode === mode ? 'active' : ''}
+          onClick={() => onChange({ ...step4, mode })}
+        >
+          {mode === 'shrinkVanish' ? 'Dot Vanish' : mode === 'fadeOut' ? 'Fade Out' : 'Fade In'}
+        </button>
+      ))}
+    </div>
+  </div>
+);
+
+const HealthRow: React.FC<{ label: string; ok: boolean; text: string }> = ({
+  label,
+  ok,
+  text,
+}) => (
+  <div className="mirage-health-row">
+    <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
+    <span className={ok ? 'mirage-badge-ok' : 'mirage-badge-warn'}>{text}</span>
+  </div>
+);
+
+const ToggleRow: React.FC<{
   label: string;
   checked: boolean;
   onToggle: () => void;
-}
-
-const ToggleRow: React.FC<ToggleRowProps> = ({ label, checked, onToggle }) => (
+}> = ({ label, checked, onToggle }) => (
   <div className="mirage-toggle-row">
     <span>{label}</span>
     <button
@@ -481,7 +743,7 @@ const ToggleRow: React.FC<ToggleRowProps> = ({ label, checked, onToggle }) => (
   </div>
 );
 
-interface RangeRowProps {
+const RangeRow: React.FC<{
   label: string;
   value: number;
   min: number;
@@ -491,9 +753,7 @@ interface RangeRowProps {
   multiplier?: number;
   decimals: number;
   onChange: (value: number) => void;
-}
-
-const RangeRow: React.FC<RangeRowProps> = ({
+}> = ({
   label,
   value,
   min,

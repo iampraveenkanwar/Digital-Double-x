@@ -21,6 +21,7 @@ export interface AnimationStateSnapshot {
   vanishProgress: number;
   isAnimating: boolean;
   currentWaypointIndex: number;
+  currentStepNumber: 0 | 1 | 2 | 3 | 4;
 }
 
 export type AnimationListener = (state: AnimationStateSnapshot) => void;
@@ -39,6 +40,21 @@ function clampConfig(config: XMarkConfig): XMarkConfig {
     moveDelay: Math.max(config.moveDelay, 0),
     vanishDuration: Math.max(config.vanishDuration, 0.05),
     blendIntensity: Math.min(Math.max(config.blendIntensity, 0), 1),
+    step2: {
+      ...config.step2,
+      delaySeconds: Math.max(config.step2.delaySeconds, 0),
+      speedSeconds: Math.max(config.step2.speedSeconds, 0.05),
+    },
+    step3: {
+      ...config.step3,
+      delaySeconds: Math.max(config.step3.delaySeconds, 0),
+      speedSeconds: Math.max(config.step3.speedSeconds, 0.05),
+    },
+    step4: {
+      ...config.step4,
+      delaySeconds: Math.max(config.step4.delaySeconds, 0),
+      fadeDuration: Math.max(config.step4.fadeDuration, 0.05),
+    },
   };
 }
 
@@ -63,6 +79,7 @@ export class AnimationEngine {
       vanishProgress: 0,
       isAnimating: false,
       currentWaypointIndex: 0,
+      currentStepNumber: 0,
     };
   }
 
@@ -257,6 +274,145 @@ export class AnimationEngine {
     }
   }
 
+  public async handleTouchTrigger(): Promise<void> {
+    await this.handleStepTrigger('touch');
+  }
+
+  public async handleRemoteTrigger(): Promise<void> {
+    await this.handleStepTrigger('remote');
+  }
+
+  private async handleStepTrigger(source: 'touch' | 'remote'): Promise<void> {
+    const step = this.state.currentStepNumber;
+    const stageType = this.state.stage.type;
+
+    if (step === 0 || stageType === 'hidden' || stageType === 'vanished') {
+      const runId = this.beginNewRun();
+      const ok = await this.runAppear(runId);
+      if (!ok) return;
+
+      if (this.configuration.step2.trigger === 'autoDelay') {
+        const delayed = await this.sleep(this.configuration.step2.delaySeconds * 1000, runId);
+        if (!delayed) return;
+        await this.executeStep2AndAutoChain(runId);
+      }
+      return;
+    }
+
+    if (step === 1 && this.configuration.step2.trigger === source) {
+      const runId = this.beginNewRun();
+      await this.executeStep2AndAutoChain(runId);
+      return;
+    }
+
+    if (step === 2 && this.configuration.step3.trigger === source) {
+      const runId = this.beginNewRun();
+      await this.executeStep3AndAutoChain(runId);
+      return;
+    }
+
+    if (step === 3 && this.configuration.step4.trigger === source) {
+      const runId = this.beginNewRun();
+      await this.runStep4(runId);
+    }
+  }
+
+  private async executeStep2AndAutoChain(runId: number): Promise<void> {
+    const step2 = this.configuration.step2;
+    const ok = await this.runMoveWithOptions(0, runId, {
+      delaySeconds: 0,
+      speedSeconds: step2.speedSeconds,
+      transitionStyle: step2.transitionStyle,
+      stepNumber: 2,
+    });
+    if (!ok) return;
+
+    if (this.configuration.step3.trigger === 'autoDelay') {
+      const delayed = await this.sleep(this.configuration.step3.delaySeconds * 1000, runId);
+      if (!delayed) return;
+      await this.executeStep3AndAutoChain(runId);
+    }
+  }
+
+  private async executeStep3AndAutoChain(runId: number): Promise<void> {
+    const step3 = this.configuration.step3;
+    const destinations = this.configuration.destinationPositions;
+    const targetIndex = destinations.length > 1 ? 1 : 0;
+
+    if (destinations.length > 0) {
+      const ok = await this.runMoveWithOptions(targetIndex, runId, {
+        delaySeconds: 0,
+        speedSeconds: step3.speedSeconds,
+        transitionStyle: step3.transitionStyle,
+        stepNumber: 3,
+      });
+      if (!ok) return;
+    } else {
+      this.setState({ currentStepNumber: 3 });
+    }
+
+    if (this.configuration.step4.trigger === 'autoDelay') {
+      const delayed = await this.sleep(this.configuration.step4.delaySeconds * 1000, runId);
+      if (!delayed) return;
+      await this.runStep4(runId);
+    }
+  }
+
+  private async runStep4(runId: number): Promise<boolean> {
+    if (!this.isRunActive(runId)) return false;
+    const step4 = this.configuration.step4;
+
+    if (step4.mode === 'shrinkVanish') {
+      return this.runVanishWithDuration(runId, step4.fadeDuration, 4);
+    }
+
+    const durationMs = Math.max(step4.fadeDuration, 0.05) * 1000;
+    this.setState({
+      isAnimating: true,
+      currentStepNumber: 4,
+    });
+
+    if (step4.mode === 'fadeOut') {
+      const startOpacity = this.state.currentOpacity;
+      this.setState({ stage: { type: 'vanishing' } });
+      const completed = await this.animate(durationMs, runId, (progress) => {
+        const eased = easeInCubic(progress);
+        this.setState({
+          currentOpacity: startOpacity * (1 - eased),
+        });
+      });
+      if (!completed || !this.isRunActive(runId)) return false;
+      this.setState({
+        stage: { type: 'vanished' },
+        currentOpacity: 0,
+        isAnimating: false,
+      });
+      return true;
+    }
+
+    // step4.mode === 'fadeIn'
+    const targetOpacity = this.configuration.opacity;
+    this.setState({
+      stage: { type: 'appearing' },
+      currentOpacity: 0,
+      currentScale: 1,
+      vanishProgress: 0,
+    });
+    const completed = await this.animate(durationMs, runId, (progress) => {
+      const eased = easeOutCubic(progress);
+      this.setState({
+        currentOpacity: targetOpacity * eased,
+      });
+    });
+    if (!completed || !this.isRunActive(runId)) return false;
+    this.setState({
+      stage: { type: 'atDestination' },
+      currentOpacity: targetOpacity,
+      isAnimating: false,
+    });
+    return true;
+  }
+
   public async replay(autoVanish: boolean = false): Promise<void> {
     const runId = this.beginNewRun();
     this.setState({
@@ -266,6 +422,7 @@ export class AnimationEngine {
       currentScale: 1,
       vanishProgress: 0,
       currentWaypointIndex: 0,
+      currentStepNumber: 0,
       isAnimating: false,
     });
 
@@ -291,6 +448,7 @@ export class AnimationEngine {
       currentScale: 1,
       vanishProgress: 0,
       currentWaypointIndex: 0,
+      currentStepNumber: 0,
       isAnimating: false,
     });
   }
@@ -352,34 +510,58 @@ export class AnimationEngine {
       stage: { type: 'atOrigin' },
       currentOpacity: targetOpacity,
       currentScale: 1,
+      currentStepNumber: 1,
       isAnimating: false,
     });
     return true;
   }
 
   private async runMove(waypointIndex: number, runId: number): Promise<boolean> {
+    return this.runMoveWithOptions(waypointIndex, runId, {
+      delaySeconds: this.configuration.moveDelay,
+      speedSeconds: this.configuration.moveDuration,
+      transitionStyle: this.configuration.transitionStyle,
+      stepNumber: waypointIndex === 0 ? 2 : 3,
+    });
+  }
+
+  private async runMoveWithOptions(
+    waypointIndex: number,
+    runId: number,
+    options: {
+      delaySeconds: number;
+      speedSeconds: number;
+      transitionStyle: 'move' | 'jump';
+      stepNumber: 2 | 3;
+    }
+  ): Promise<boolean> {
     if (!this.isRunActive(runId)) return false;
 
     const destinations = this.configuration.destinationPositions;
     if (waypointIndex < 0 || waypointIndex >= destinations.length) {
-      this.setState({ stage: { type: 'atDestination' }, isAnimating: false });
+      this.setState({
+        stage: { type: 'atDestination' },
+        currentStepNumber: options.stepNumber,
+        isAnimating: false,
+      });
       return true;
     }
 
     this.setState({
       stage: { type: 'moving', waypointIndex },
       currentWaypointIndex: waypointIndex,
+      currentStepNumber: options.stepNumber,
       isAnimating: true,
     });
 
-    if (this.configuration.moveDelay > 0) {
-      const delayOk = await this.sleep(this.configuration.moveDelay * 1000, runId);
+    if (options.delaySeconds > 0) {
+      const delayOk = await this.sleep(options.delaySeconds * 1000, runId);
       if (!delayOk || !this.isRunActive(runId)) return false;
     }
 
     const startPos = { ...this.state.currentNormalizedPosition };
     const endPos = destinations[waypointIndex];
-    const durationMs = Math.max(this.configuration.moveDuration, 0.05) * 1000;
+    const durationMs = Math.max(options.speedSeconds, 0.05) * 1000;
 
     this.setState({
       currentOpacity: this.configuration.opacity,
@@ -387,11 +569,12 @@ export class AnimationEngine {
       vanishProgress: 0,
     });
 
-    if (this.configuration.transitionStyle === 'jump') {
+    if (options.transitionStyle === 'jump') {
       const isLast = waypointIndex >= destinations.length - 1;
       this.setState({
         currentNormalizedPosition: { ...endPos },
         stage: isLast ? { type: 'atDestination' } : this.state.stage,
+        currentStepNumber: options.stepNumber,
         isAnimating: false,
       });
       return true;
@@ -410,17 +593,26 @@ export class AnimationEngine {
     this.setState({
       currentNormalizedPosition: { ...endPos },
       stage: isLast ? { type: 'atDestination' } : this.state.stage,
+      currentStepNumber: options.stepNumber,
       isAnimating: false,
     });
     return true;
   }
 
   private async runVanish(runId: number): Promise<boolean> {
+    return this.runVanishWithDuration(runId, this.configuration.vanishDuration, 4);
+  }
+
+  private async runVanishWithDuration(
+    runId: number,
+    durationSeconds: number,
+    stepNumber: 0 | 1 | 2 | 3 | 4
+  ): Promise<boolean> {
     if (!this.isRunActive(runId)) return false;
 
     const startOpacity = this.state.currentOpacity;
     const startScale = this.state.currentScale;
-    const durationMs = Math.max(this.configuration.vanishDuration, 0.05) * 1000;
+    const durationMs = Math.max(durationSeconds, 0.05) * 1000;
 
     this.setState({
       stage: { type: 'vanishing' },
@@ -446,6 +638,7 @@ export class AnimationEngine {
       currentOpacity: 0,
       currentScale: 0.04,
       vanishProgress: 1,
+      currentStepNumber: stepNumber,
       isAnimating: false,
     });
     return true;

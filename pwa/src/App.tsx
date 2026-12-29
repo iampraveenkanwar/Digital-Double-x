@@ -1,26 +1,37 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CameraModal } from './components/CameraModal';
 import { ConfigurationMode } from './components/ConfigurationMode';
-import { PerformanceMode } from './components/PerformanceMode';
+import { GalleryViewer } from './components/GalleryViewer';
+import { HomeLauncher } from './components/HomeLauncher';
 import { AnimationEngine, AnimationStateSnapshot } from './engine/animationEngine';
 import {
   blobToDataUrl,
   clearAllStorage,
+  deleteGalleryPhoto,
+  loadGalleryPhotos,
+  loadHomeScreenPhoto,
   loadRoutineConfig,
   loadTargetPhoto,
+  saveGalleryPhoto,
+  saveHomeScreenPhoto,
   saveRoutineConfig,
   saveTargetPhoto,
 } from './services/indexedDbStorage';
 import {
   DEFAULT_ROUTINE_CONFIG,
+  GalleryPhoto,
   RoutineConfig,
-  XMarkConfig,
 } from './types/mirage';
 
+type AppScreen = 'home' | 'camera' | 'gallery' | 'configure';
+
 export const App: React.FC = () => {
-  const [mode, setMode] = useState<'configure' | 'perform' | 'camera'>('configure');
+  const [screen, setScreen] = useState<AppScreen>('configure');
   const [config, setConfig] = useState<RoutineConfig>(DEFAULT_ROUTINE_CONFIG);
   const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const [homeScreenSrc, setHomeScreenSrc] = useState<string | null>(null);
+  const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([]);
+  const [activeGalleryIndex, setActiveGalleryIndex] = useState<number>(0);
 
   const engineRef = useRef<AnimationEngine | null>(null);
   if (!engineRef.current) {
@@ -32,7 +43,6 @@ export const App: React.FC = () => {
     engine.getState()
   );
 
-  // Subscribe to AnimationEngine updates
   useEffect(() => {
     const unsubscribe = engine.subscribe((snapshot) => {
       setAnimationState(snapshot);
@@ -43,29 +53,39 @@ export const App: React.FC = () => {
     };
   }, [engine]);
 
-  // Restore persisted configuration and photo from IndexedDB
+  // Restore persisted configuration, target photo, home screen, and gallery
   useEffect(() => {
     let cancelled = false;
 
     const hydrate = async () => {
-      const [loadedConfig, loadedBlob] = await Promise.all([
+      const [loadedConfig, targetBlob, homeBlob, photos] = await Promise.all([
         loadRoutineConfig(),
         loadTargetPhoto(),
+        loadHomeScreenPhoto(),
+        loadGalleryPhotos(),
       ]);
       if (cancelled) return;
 
       setConfig(loadedConfig);
       engine.updateConfiguration(loadedConfig.xMark);
+      setGalleryPhotos(photos);
 
       if (loadedConfig.launchToCamera) {
-        setMode('camera');
+        setScreen('camera');
+      } else if (homeBlob) {
+        setScreen('home');
       }
 
-      if (loadedBlob) {
-        const dataUrl = await blobToDataUrl(loadedBlob);
-        if (!cancelled) {
-          setImageSrc(dataUrl);
-        }
+      if (targetBlob) {
+        const url = await blobToDataUrl(targetBlob);
+        if (!cancelled) setImageSrc(url);
+      } else if (photos.length > 0) {
+        setImageSrc(photos[0].dataUrl);
+      }
+
+      if (homeBlob) {
+        const homeUrl = await blobToDataUrl(homeBlob);
+        if (!cancelled) setHomeScreenSrc(homeUrl);
       }
     };
 
@@ -82,42 +102,75 @@ export const App: React.FC = () => {
     void saveRoutineConfig(next);
   };
 
-  const handleUpdateXMark = (nextXMark: XMarkConfig) => {
-    handleUpdateConfig({ ...config, xMark: nextXMark });
-  };
-
-  const handleSavePhotoBlob = async (blob: Blob | null) => {
+  const handleSavePhotoBlob = async (
+    blob: Blob | null,
+    width?: number,
+    height?: number
+  ) => {
     await saveTargetPhoto(blob);
     if (!blob) {
       setImageSrc(null);
       return;
     }
-    const dataUrl = await blobToDataUrl(blob);
-    setImageSrc(dataUrl);
+    const saved = await saveGalleryPhoto(blob, width, height);
+    setImageSrc(saved.dataUrl);
+    setGalleryPhotos((prev) => [saved, ...prev]);
+    setActiveGalleryIndex(0);
   };
 
-  const handleCameraLaunchCapture = async (blob: Blob) => {
-    await handleSavePhotoBlob(blob);
-    engine.updateConfiguration(config.xMark);
-    engine.reset();
-    setMode('perform');
+  const handleSaveHomeScreenBlob = async (blob: Blob | null) => {
+    await saveHomeScreenPhoto(blob);
+    if (!blob) {
+      setHomeScreenSrc(null);
+      return;
+    }
+    const url = await blobToDataUrl(blob);
+    setHomeScreenSrc(url);
+  };
+
+  const handleDeleteGalleryPhoto = async (id: string) => {
+    await deleteGalleryPhoto(id);
+    setGalleryPhotos((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      if (next.length === 0) {
+        setActiveGalleryIndex(0);
+        setScreen('camera');
+      } else if (activeGalleryIndex >= next.length) {
+        setActiveGalleryIndex(next.length - 1);
+      }
+      return next;
+    });
   };
 
   const handleResetAll = async () => {
     await clearAllStorage();
     setConfig(DEFAULT_ROUTINE_CONFIG);
     setImageSrc(null);
+    setHomeScreenSrc(null);
+    setGalleryPhotos([]);
+    setActiveGalleryIndex(0);
     engine.updateConfiguration(DEFAULT_ROUTINE_CONFIG.xMark);
     engine.reset();
   };
 
+  const latestThumbSrc = galleryPhotos[0]?.dataUrl ?? imageSrc;
+
   return (
     <div className="mirage-app">
-      {mode === 'camera' ? (
+      {screen === 'home' && (
+        <HomeLauncher
+          homeScreenSrc={homeScreenSrc}
+          hotspot={config.homeScreenHotspot}
+          onLaunchCamera={() => setScreen('camera')}
+          onOpenConfigure={() => setScreen('configure')}
+        />
+      )}
+
+      {screen === 'camera' && (
         <CameraModal
           isOpen
-          onClose={() => setMode('perform')}
-          onCapture={(blob) => void handleCameraLaunchCapture(blob)}
+          onClose={() => setScreen('configure')}
+          onCapture={(blob, w, h) => void handleSavePhotoBlob(blob, w, h)}
           showGrid={config.showCameraGrid}
           onToggleGrid={() =>
             handleUpdateConfig({
@@ -125,46 +178,70 @@ export const App: React.FC = () => {
               showCameraGrid: !config.showCameraGrid,
             })
           }
-          lastPhotoSrc={imageSrc}
-          onOpenConfigure={() => setMode('configure')}
+          lastPhotoSrc={latestThumbSrc}
+          onOpenGallery={() => {
+            if (galleryPhotos.length > 0) {
+              setActiveGalleryIndex(0);
+              engine.updateConfiguration(config.xMark);
+              engine.reset();
+              setScreen('gallery');
+            }
+          }}
+          onOpenConfigure={() => setScreen('configure')}
+          xMarkConfig={config.xMark}
+          animationState={animationState}
         />
-      ) : mode === 'perform' ? (
-        <PerformanceMode
-          imageSrc={imageSrc}
+      )}
+
+      {screen === 'gallery' && (
+        <GalleryViewer
+          photos={galleryPhotos}
+          activeIndex={activeGalleryIndex}
+          onSelectIndex={setActiveGalleryIndex}
+          onDeletePhoto={(id) => void handleDeleteGalleryPhoto(id)}
+          onBackToCamera={() => setScreen('camera')}
+          onOpenConfigure={() => setScreen('configure')}
           config={config}
           engine={engine}
           animationState={animationState}
-          onUpdateConfig={handleUpdateConfig}
-          onUpdateXMark={handleUpdateXMark}
-          onExit={() => setMode('configure')}
         />
-      ) : (
+      )}
+
+      {screen === 'configure' && (
         <>
           <ConfigurationMode
             imageSrc={imageSrc}
+            homeScreenSrc={homeScreenSrc}
             config={config}
+            engine={engine}
+            animationState={animationState}
             onUpdateConfig={handleUpdateConfig}
-            onSavePhotoBlob={(blob) => void handleSavePhotoBlob(blob)}
+            onSavePhotoBlob={(blob, w, h) => void handleSavePhotoBlob(blob, w, h)}
+            onSaveHomeScreenBlob={(blob) => void handleSaveHomeScreenBlob(blob)}
             onResetAll={() => void handleResetAll()}
           />
 
           <nav className="mirage-nav" aria-label="Mode Navigation">
             <button
               type="button"
-              className="mirage-nav-btn active"
-              onClick={() => setMode('configure')}
+              className="mirage-nav-btn"
+              onClick={() => setScreen('home')}
             >
-              <span>Configure</span>
+              <span>Home</span>
             </button>
             <button
               type="button"
               className="mirage-nav-btn"
-              onClick={() => {
-                engine.updateConfiguration(config.xMark);
-                setMode('perform');
-              }}
+              onClick={() => setScreen('camera')}
             >
-              <span>Perform</span>
+              <span>Camera</span>
+            </button>
+            <button
+              type="button"
+              className="mirage-nav-btn active"
+              onClick={() => setScreen('configure')}
+            >
+              <span>Configure</span>
             </button>
           </nav>
         </>

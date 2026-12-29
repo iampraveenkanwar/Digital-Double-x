@@ -20,6 +20,32 @@ export type TransitionStyle = 'move' | 'jump';
 
 export type TriggerMode = 'manualStep' | 'autoDelay' | 'hybrid';
 
+export type StepTriggerType = 'autoDelay' | 'touch' | 'remote';
+
+export type Step4Mode = 'shrinkVanish' | 'fadeIn' | 'fadeOut';
+
+export interface StepConfig {
+  trigger: StepTriggerType;
+  delaySeconds: number;
+  speedSeconds: number;
+  transitionStyle: TransitionStyle;
+}
+
+export interface Step4Config {
+  trigger: StepTriggerType;
+  delaySeconds: number;
+  fadeDuration: number;
+  mode: Step4Mode;
+}
+
+export interface GalleryPhoto {
+  id: string;
+  createdAt: number;
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
 export type EffectTriggerAction =
   | { type: 'appear' }
   | { type: 'moveNext' }
@@ -47,6 +73,9 @@ export interface XMarkConfig {
   rotationDegrees: number;
   transitionStyle: TransitionStyle;
   triggerMode: TriggerMode;
+  step2: StepConfig;
+  step3: StepConfig;
+  step4: Step4Config;
 }
 
 export interface RoutineConfig {
@@ -58,11 +87,16 @@ export interface RoutineConfig {
   launchToCamera: boolean;
   showCameraGrid: boolean;
   volumeTriggerEnabled: boolean;
+  homeScreenHotspot: NormalizedPoint;
+  remoteKeyCode: string;
 }
 
 export const DEFAULT_XMARK_CONFIG: XMarkConfig = {
   initialPosition: { x: 0.5, y: 0.5 },
-  destinationPositions: [{ x: 0.35, y: 0.35 }],
+  destinationPositions: [
+    { x: 0.36, y: 0.42 },
+    { x: 0.62, y: 0.34 },
+  ],
   strokeWidth: 4.5,
   markSize: 0.085,
   opacity: 0.85,
@@ -77,6 +111,24 @@ export const DEFAULT_XMARK_CONFIG: XMarkConfig = {
   rotationDegrees: 0,
   transitionStyle: 'move',
   triggerMode: 'hybrid',
+  step2: {
+    trigger: 'touch',
+    delaySeconds: 1.5,
+    speedSeconds: 1.2,
+    transitionStyle: 'move',
+  },
+  step3: {
+    trigger: 'autoDelay',
+    delaySeconds: 1.5,
+    speedSeconds: 1.2,
+    transitionStyle: 'move',
+  },
+  step4: {
+    trigger: 'autoDelay',
+    delaySeconds: 2.0,
+    fadeDuration: 0.8,
+    mode: 'shrinkVanish',
+  },
 };
 
 export const DEFAULT_ROUTINE_CONFIG: RoutineConfig = {
@@ -88,4 +140,6 @@ export const DEFAULT_ROUTINE_CONFIG: RoutineConfig = {
   launchToCamera: false,
   showCameraGrid: true,
   volumeTriggerEnabled: true,
+  homeScreenHotspot: { x: 0.17, y: 0.52 },
+  remoteKeyCode: 'AudioVolumeUp',
 };

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'project-mirage-v3';
+const CACHE_NAME = 'project-mirage-v4';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -34,6 +34,22 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Network-first for HTML/navigation so iPhone PWA always picks up new deploys when online
+  if (request.mode === 'navigate' || url.pathname.endsWith('.html')) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(request).then((cached) => {

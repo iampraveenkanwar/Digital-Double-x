@@ -1,0 +1,74 @@
+name: Build Unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  release:
+    types:
+      - published
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build Unsigned IPA
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          if [ -d "/Applications/Xcode_15.4.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+          fi
+          xcodebuild -version
+
+      - name: Build unsigned iOS app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ProjectMirage.xcodeproj \
+            -scheme ProjectMirage \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            clean build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_ENTITLEMENTS=""
+
+      - name: Package and verify unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/ProjectMirage.app"
+          test -d "$APP_PATH"
+
+          rm -rf build/Payload build/ipa
+          mkdir -p build/Payload build/ipa
+          cp -R "$APP_PATH" build/Payload/ProjectMirage.app
+          (cd build && zip -qry ipa/ProjectMirage-unsigned.ipa Payload)
+
+          IPA_PATH="build/ipa/ProjectMirage-unsigned.ipa"
+          test -f "$IPA_PATH"
+          unzip -l "$IPA_PATH" | grep -q "Payload/ProjectMirage.app/Info.plist"
+          unzip -l "$IPA_PATH" | grep -q "Payload/ProjectMirage.app/ProjectMirage"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProjectMirage-unsigned-ipa
+          path: build/ipa/ProjectMirage-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Attach IPA to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" build/ipa/ProjectMirage-unsigned.ipa --clobber

@@ -1,0 +1,50 @@
+workflows:
+  project-mirage-unsigned-ipa:
+    name: ProjectMirage Unsigned IPA
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    triggering:
+      events:
+        - push
+        - tag
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+      tag_patterns:
+        - pattern: "v*"
+          include: true
+    environment:
+      xcode: 15.4
+    scripts:
+      - name: Build unsigned iOS app
+        script: |
+          set -euo pipefail
+          xcodebuild \
+            -project ProjectMirage.xcodeproj \
+            -scheme ProjectMirage \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            clean build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_ENTITLEMENTS=""
+      - name: Package and verify unsigned IPA
+        script: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/ProjectMirage.app"
+          test -d "$APP_PATH"
+
+          rm -rf build/Payload build/ipa
+          mkdir -p build/Payload build/ipa
+          cp -R "$APP_PATH" build/Payload/ProjectMirage.app
+          (cd build && zip -qry ipa/ProjectMirage-unsigned.ipa Payload)
+
+          IPA_PATH="build/ipa/ProjectMirage-unsigned.ipa"
+          test -f "$IPA_PATH"
+          unzip -l "$IPA_PATH" | grep -q "Payload/ProjectMirage.app/Info.plist"
+          unzip -l "$IPA_PATH" | grep -q "Payload/ProjectMirage.app/ProjectMirage"
+    artifacts:
+      - build/ipa/*.ipa

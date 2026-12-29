@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Distribution method for TestFlight and App Store Connect -->
+	<key>method</key>
+	<string>app-store-connect</string>
+
+	<!-- Replace with your 10-character Apple Developer Team ID (e.g. A1B2C3D4E5) -->
+	<key>teamID</key>
+	<string>YOUR_TEAM_ID</string>
+
+	<!-- Automatic signing lets xcodebuild manage provisioning profiles during export -->
+	<key>signingStyle</key>
+	<string>automatic</string>
+
+	<!-- Upload directly to App Store Connect / TestFlight when using -exportArchive -->
+	<key>destination</key>
+	<string>upload</string>
+
+	<!-- Strip Swift symbols and include crash symbolication metadata -->
+	<key>stripSwiftSymbols</key>
+	<true/>
+	<key>uploadSymbols</key>
+	<true/>
+
+	<!-- App Store Connect manages bitcode (deprecated in Xcode 14+, keep false) -->
+	<key>compileBitcode</key>
+	<false/>
+
+	<!-- Optional: if using manual signing instead of automatic, uncomment and set profile name:
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>com.projectmirage.app</key>
+		<string>YOUR_APP_STORE_PROVISIONING_PROFILE_NAME</string>
+	</dict>
+	-->
+</dict>
+</plist>

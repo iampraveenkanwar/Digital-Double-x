@@ -1,0 +1,511 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* ProjectMirageApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000001 /* ProjectMirageApp.swift */; };
+		A10000020000000000000001 /* MagicEffectProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000020000000000000001 /* MagicEffectProtocol.swift */; };
+		A10000030000000000000001 /* EffectConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000030000000000000001 /* EffectConfiguration.swift */; };
+		A10000040000000000000001 /* CameraManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000040000000000000001 /* CameraManager.swift */; };
+		A10000050000000000000001 /* PhotoManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000050000000000000001 /* PhotoManager.swift */; };
+		A10000060000000000000001 /* LocalStorageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000060000000000000001 /* LocalStorageManager.swift */; };
+		A10000070000000000000001 /* CoordinateMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000070000000000000001 /* CoordinateMath.swift */; };
+		A10000080000000000000001 /* AnimationEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000080000000000000001 /* AnimationEngine.swift */; };
+		A10000090000000000000001 /* XMarkVectorRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000090000000000000001 /* XMarkVectorRenderer.swift */; };
+		A100000A0000000000000001 /* XMarkEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000A0000000000000001 /* XMarkEffect.swift */; };
+		A100000B0000000000000001 /* MirageTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000B0000000000000001 /* MirageTheme.swift */; };
+		A100000C0000000000000001 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000C0000000000000001 /* RootView.swift */; };
+		A100000D0000000000000001 /* PerformanceModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000D0000000000000001 /* PerformanceModeView.swift */; };
+		A100000E0000000000000001 /* PerformerControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000E0000000000000001 /* PerformerControlsView.swift */; };
+		A100000F0000000000000001 /* ConfigurationModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100000F0000000000000001 /* ConfigurationModeView.swift */; };
+		A10000100000000000000001 /* EffectsLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000001 /* EffectsLibraryView.swift */; };
+		A10000110000000000000001 /* ImageCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000110000000000000001 /* ImageCanvas.swift */; };
+		A10000120000000000000001 /* OverlayRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000120000000000000001 /* OverlayRenderer.swift */; };
+		A10000130000000000000001 /* CoordinateMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000001 /* CoordinateMathTests.swift */; };
+		A10000140000000000000001 /* AnimationEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000140000000000000001 /* AnimationEngineTests.swift */; };
+		A10000150000000000000001 /* EffectConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000001 /* EffectConfigurationTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C10000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D10000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E10000010000000000000001;
+			remoteInfo = ProjectMirage;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		B10000010000000000000001 /* ProjectMirageApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectMirageApp.swift; sourceTree = "<group>"; };
+		B10000020000000000000001 /* MagicEffectProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MagicEffectProtocol.swift; sourceTree = "<group>"; };
+		B10000030000000000000001 /* EffectConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectConfiguration.swift; sourceTree = "<group>"; };
+		B10000040000000000000001 /* CameraManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraManager.swift; sourceTree = "<group>"; };
+		B10000050000000000000001 /* PhotoManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoManager.swift; sourceTree = "<group>"; };
+		B10000060000000000000001 /* LocalStorageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalStorageManager.swift; sourceTree = "<group>"; };
+		B10000070000000000000001 /* CoordinateMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateMath.swift; sourceTree = "<group>"; };
+		B10000080000000000000001 /* AnimationEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationEngine.swift; sourceTree = "<group>"; };
+		B10000090000000000000001 /* XMarkVectorRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XMarkVectorRenderer.swift; sourceTree = "<group>"; };
+		B100000A0000000000000001 /* XMarkEffect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XMarkEffect.swift; sourceTree = "<group>"; };
+		B100000B0000000000000001 /* MirageTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MirageTheme.swift; sourceTree = "<group>"; };
+		B100000C0000000000000001 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		B100000D0000000000000001 /* PerformanceModeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceModeView.swift; sourceTree = "<group>"; };
+		B100000E0000000000000001 /* PerformerControlsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformerControlsView.swift; sourceTree = "<group>"; };
+		B100000F0000000000000001 /* ConfigurationModeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationModeView.swift; sourceTree = "<group>"; };
+		B10000100000000000000001 /* EffectsLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectsLibraryView.swift; sourceTree = "<group>"; };
+		B10000110000000000000001 /* ImageCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageCanvas.swift; sourceTree = "<group>"; };
+		B10000120000000000000001 /* OverlayRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayRenderer.swift; sourceTree = "<group>"; };
+		B10000130000000000000001 /* CoordinateMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinateMathTests.swift; sourceTree = "<group>"; };
+		B10000140000000000000001 /* AnimationEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationEngineTests.swift; sourceTree = "<group>"; };
+		B10000150000000000000001 /* EffectConfigurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectConfigurationTests.swift; sourceTree = "<group>"; };
+		B10000160000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B10000170000000000000001 /* ProjectMirage.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ProjectMirage.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000180000000000000001 /* ProjectMirageTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ProjectMirageTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F10000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F10000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G10000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000020000000000000001 /* ProjectMirage */,
+				G100000B0000000000000001 /* ProjectMirageTests */,
+				G100000C0000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000020000000000000001 /* ProjectMirage */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000001 /* ProjectMirageApp.swift */,
+				B10000160000000000000001 /* Info.plist */,
+				G10000030000000000000001 /* Models */,
+				G10000040000000000000001 /* Services */,
+				G10000050000000000000001 /* Engine */,
+				G10000060000000000000001 /* Effects */,
+				G10000080000000000000001 /* Theme */,
+				G10000090000000000000001 /* Views */,
+			);
+			path = ProjectMirage;
+			sourceTree = "<group>";
+		};
+		G10000030000000000000001 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B10000020000000000000001 /* MagicEffectProtocol.swift */,
+				B10000030000000000000001 /* EffectConfiguration.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		G10000040000000000000001 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				B10000040000000000000001 /* CameraManager.swift */,
+				B10000050000000000000001 /* PhotoManager.swift */,
+				B10000060000000000000001 /* LocalStorageManager.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		G10000050000000000000001 /* Engine */ = {
+			isa = PBXGroup;
+			children = (
+				B10000070000000000000001 /* CoordinateMath.swift */,
+				B10000080000000000000001 /* AnimationEngine.swift */,
+			);
+			path = Engine;
+			sourceTree = "<group>";
+		};
+		G10000060000000000000001 /* Effects */ = {
+			isa = PBXGroup;
+			children = (
+				G10000070000000000000001 /* XMark */,
+			);
+			path = Effects;
+			sourceTree = "<group>";
+		};
+		G10000070000000000000001 /* XMark */ = {
+			isa = PBXGroup;
+			children = (
+				B10000090000000000000001 /* XMarkVectorRenderer.swift */,
+				B100000A0000000000000001 /* XMarkEffect.swift */,
+			);
+			path = XMark;
+			sourceTree = "<group>";
+		};
+		G10000080000000000000001 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				B100000B0000000000000001 /* MirageTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		G10000090000000000000001 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B100000C0000000000000001 /* RootView.swift */,
+				B100000D0000000000000001 /* PerformanceModeView.swift */,
+				B100000E0000000000000001 /* PerformerControlsView.swift */,
+				B100000F0000000000000001 /* ConfigurationModeView.swift */,
+				B10000100000000000000001 /* EffectsLibraryView.swift */,
+				G100000A0000000000000001 /* Components */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		G100000A0000000000000001 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				B10000110000000000000001 /* ImageCanvas.swift */,
+				B10000120000000000000001 /* OverlayRenderer.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		G100000B0000000000000001 /* ProjectMirageTests */ = {
+			isa = PBXGroup;
+			children = (
+				B10000130000000000000001 /* CoordinateMathTests.swift */,
+				B10000140000000000000001 /* AnimationEngineTests.swift */,
+				B10000150000000000000001 /* EffectConfigurationTests.swift */,
+			);
+			path = ProjectMirageTests;
+			sourceTree = "<group>";
+		};
+		G100000C0000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B10000170000000000000001 /* ProjectMirage.app */,
+				B10000180000000000000001 /* ProjectMirageTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E10000010000000000000001 /* ProjectMirage */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = H10000020000000000000001 /* Build configuration list for PBXNativeTarget "ProjectMirage" */;
+			buildPhases = (
+				S10000010000000000000001 /* Sources */,
+				F10000010000000000000001 /* Frameworks */,
+				R10000010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ProjectMirage;
+			productName = ProjectMirage;
+			productReference = B10000170000000000000001 /* ProjectMirage.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E10000020000000000000001 /* ProjectMirageTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = H10000030000000000000001 /* Build configuration list for PBXNativeTarget "ProjectMirageTests" */;
+			buildPhases = (
+				S10000020000000000000001 /* Sources */,
+				F10000020000000000000001 /* Frameworks */,
+				R10000020000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				T10000010000000000000001 /* PBXTargetDependency */,
+			);
+			name = ProjectMirageTests;
+			productName = ProjectMirageTests;
+			productReference = B10000180000000000000001 /* ProjectMirageTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					E10000010000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					E10000020000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = E10000010000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = H10000010000000000000001 /* Build configuration list for PBXProject "ProjectMirage" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = G10000010000000000000001;
+			productRefGroup = G100000C0000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E10000010000000000000001 /* ProjectMirage */,
+				E10000020000000000000001 /* ProjectMirageTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		R10000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		R10000020000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S10000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* ProjectMirageApp.swift in Sources */,
+				A10000020000000000000001 /* MagicEffectProtocol.swift in Sources */,
+				A10000030000000000000001 /* EffectConfiguration.swift in Sources */,
+				A10000040000000000000001 /* CameraManager.swift in Sources */,
+				A10000050000000000000001 /* PhotoManager.swift in Sources */,
+				A10000060000000000000001 /* LocalStorageManager.swift in Sources */,
+				A10000070000000000000001 /* CoordinateMath.swift in Sources */,
+				A10000080000000000000001 /* AnimationEngine.swift in Sources */,
+				A10000090000000000000001 /* XMarkVectorRenderer.swift in Sources */,
+				A100000A0000000000000001 /* XMarkEffect.swift in Sources */,
+				A100000B0000000000000001 /* MirageTheme.swift in Sources */,
+				A100000C0000000000000001 /* RootView.swift in Sources */,
+				A100000D0000000000000001 /* PerformanceModeView.swift in Sources */,
+				A100000E0000000000000001 /* PerformerControlsView.swift in Sources */,
+				A100000F0000000000000001 /* ConfigurationModeView.swift in Sources */,
+				A10000100000000000000001 /* EffectsLibraryView.swift in Sources */,
+				A10000110000000000000001 /* ImageCanvas.swift in Sources */,
+				A10000120000000000000001 /* OverlayRenderer.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		S10000020000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000130000000000000001 /* CoordinateMathTests.swift in Sources */,
+				A10000140000000000000001 /* AnimationEngineTests.swift in Sources */,
+				A10000150000000000000001 /* EffectConfigurationTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		T10000010000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E10000010000000000000001 /* ProjectMirage */;
+			targetProxy = C10000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		X10000010000000000000001 /* Debug */ = {
+			isa = PBXBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projectmirage.app;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		X10000020000000000000001 /* Release */ = {
+			isa = PBXBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projectmirage.app;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		X10000030000000000000001 /* Debug */ = {
+			isa = PBXBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ProjectMirage/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projectmirage.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		X10000040000000000000001 /* Release */ = {
+			isa = PBXBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ProjectMirage/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projectmirage.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		X10000050000000000000001 /* Debug */ = {
+			isa = PBXBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projectmirage.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ProjectMirage.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ProjectMirage";
+			};
+			name = Debug;
+		};
+		X10000060000000000000001 /* Release */ = {
+			isa = PBXBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.projectmirage.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ProjectMirage.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ProjectMirage";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		H10000010000000000000001 /* Build configuration list for PBXProject "ProjectMirage" */ = {
+			isa = PBXConfigurationList;
+			buildConfigurations = (
+				X10000010000000000000001 /* Debug */,
+				X10000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		H10000020000000000000001 /* Build configuration list for PBXNativeTarget "ProjectMirage" */ = {
+			isa = PBXConfigurationList;
+			buildConfigurations = (
+				X10000030000000000000001 /* Debug */,
+				X10000040000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		H10000030000000000000001 /* Build configuration list for PBXNativeTarget "ProjectMirageTests" */ = {
+			isa = PBXConfigurationList;
+			buildConfigurations = (
+				X10000050000000000000001 /* Debug */,
+				X10000060000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D10000010000000000000001 /* Project object */;
+}

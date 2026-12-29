@@ -166,31 +166,33 @@ export const App: React.FC = () => {
         />
       )}
 
-      {screen === 'camera' && (
-        <CameraModal
-          isOpen
-          onClose={() => setScreen('configure')}
-          onCapture={(blob, w, h) => void handleSavePhotoBlob(blob, w, h)}
-          showGrid={config.showCameraGrid}
-          onToggleGrid={() =>
-            handleUpdateConfig({
-              ...config,
-              showCameraGrid: !config.showCameraGrid,
-            })
-          }
-          lastPhotoSrc={latestThumbSrc}
-          onOpenGallery={() => {
-            if (galleryPhotos.length > 0) {
-              setActiveGalleryIndex(0);
-              engine.updateConfiguration(config.xMark);
-              engine.reset();
-              setScreen('gallery');
+      {(screen === 'camera' || screen === 'gallery') && (
+        <div style={{ display: screen === 'camera' ? 'contents' : 'none' }}>
+          <CameraModal
+            isOpen
+            onClose={() => setScreen('configure')}
+            onCapture={(blob, w, h) => void handleSavePhotoBlob(blob, w, h)}
+            showGrid={config.showCameraGrid}
+            onToggleGrid={() =>
+              handleUpdateConfig({
+                ...config,
+                showCameraGrid: !config.showCameraGrid,
+              })
             }
-          }}
-          onOpenConfigure={() => setScreen('configure')}
-          xMarkConfig={config.xMark}
-          animationState={animationState}
-        />
+            lastPhotoSrc={latestThumbSrc}
+            onOpenGallery={() => {
+              if (galleryPhotos.length > 0) {
+                setActiveGalleryIndex(0);
+                engine.updateConfiguration(config.xMark);
+                engine.reset();
+                setScreen('gallery');
+              }
+            }}
+            onOpenConfigure={() => setScreen('configure')}
+            xMarkConfig={config.xMark}
+            animationState={animationState}
+          />
+        </div>
       )}
 
       {screen === 'gallery' && (

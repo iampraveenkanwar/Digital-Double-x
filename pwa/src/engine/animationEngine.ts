@@ -40,19 +40,25 @@ function clampConfig(config: XMarkConfig): XMarkConfig {
     moveDelay: Math.max(config.moveDelay, 0),
     vanishDuration: Math.max(config.vanishDuration, 0.05),
     blendIntensity: Math.min(Math.max(config.blendIntensity, 0), 1),
+    step1: {
+      ...DEFAULT_XMARK_CONFIG.step1,
+      ...config.step1,
+      delaySeconds: Math.min(Math.max(config.step1?.delaySeconds ?? 0, 0), 10),
+      speedSeconds: Math.max(config.step1?.speedSeconds ?? config.appearDuration, 0.05),
+    },
     step2: {
       ...config.step2,
-      delaySeconds: Math.max(config.step2.delaySeconds, 0),
+      delaySeconds: Math.min(Math.max(config.step2.delaySeconds, 0), 10),
       speedSeconds: Math.max(config.step2.speedSeconds, 0.05),
     },
     step3: {
       ...config.step3,
-      delaySeconds: Math.max(config.step3.delaySeconds, 0),
+      delaySeconds: Math.min(Math.max(config.step3.delaySeconds, 0), 10),
       speedSeconds: Math.max(config.step3.speedSeconds, 0.05),
     },
     step4: {
       ...config.step4,
-      delaySeconds: Math.max(config.step4.delaySeconds, 0),
+      delaySeconds: Math.min(Math.max(config.step4.delaySeconds, 0), 10),
       fadeDuration: Math.max(config.step4.fadeDuration, 0.05),
     },
   };
@@ -288,6 +294,11 @@ export class AnimationEngine {
 
     if (step === 0 || stageType === 'hidden' || stageType === 'vanished') {
       const runId = this.beginNewRun();
+      const step1Delay = this.configuration.step1?.delaySeconds ?? 0;
+      if (step1Delay > 0) {
+        const delayed1 = await this.sleep(step1Delay * 1000, runId);
+        if (!delayed1) return;
+      }
       const ok = await this.runAppear(runId);
       if (!ok) return;
 
@@ -486,7 +497,8 @@ export class AnimationEngine {
     if (!this.isRunActive(runId)) return false;
 
     const targetOpacity = this.configuration.opacity;
-    const durationMs = Math.max(this.configuration.appearDuration, 0.05) * 1000;
+    const speed = this.configuration.step1?.speedSeconds ?? this.configuration.appearDuration;
+    const durationMs = Math.max(speed, 0.05) * 1000;
 
     this.setState({
       stage: { type: 'appearing' },

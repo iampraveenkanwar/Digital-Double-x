@@ -1,22 +1,23 @@
 :root {
-  --bg-primary: #050816;
-  --surface-primary: rgba(13, 19, 38, 0.72);
-  --surface-secondary: rgba(22, 31, 58, 0.68);
-  --surface-elevated: rgba(33, 45, 82, 0.82);
-  --border-subtle: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.22);
-  --aurora-teal: #0d9488;
-  --aurora-emerald: #10b981;
-  --aurora-violet: #7c3aed;
-  --metallic-silver: #e2e8f0;
-  --metallic-champagne: #2dd4bf;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --bg-primary: #090607;
+  --surface-primary: rgba(34, 31, 32, 0.78);
+  --surface-secondary: rgba(46, 41, 43, 0.72);
+  --surface-elevated: rgba(58, 52, 54, 0.86);
+  --border-subtle: rgba(194, 110, 115, 0.16);
+  --border-strong: rgba(172, 30, 214, 0.34);
+  --aurora-teal: #ac1ed6;
+  --aurora-emerald: #c26e73;
+  --aurora-violet: #ac1ed6;
+  --accent-gradient: linear-gradient(135deg, #ac1ed6 0%, #c26e73 100%);
+  --metallic-silver: #f3e8ff;
+  --metallic-champagne: #e89ca0;
+  --text-primary: #faf7f8;
+  --text-secondary: #b8adb0;
+  --text-muted: #7d7376;
   --danger: #ef4444;
   --success: #10b981;
-  --radius-md: 16px;
-  --radius-sm: 10px;
+  --radius-md: 20px;
+  --radius-sm: 12px;
 }
 
 *,
@@ -59,21 +60,21 @@ body,
   overflow: hidden;
 }
 
-/* Aurora Borealis Backdrop for Configure Mode */
+/* Gradient Kit Backdrop for Configure Mode */
 .aurora-bg {
   position: relative;
   background:
-    radial-gradient(circle at 15% 12%, rgba(13, 148, 136, 0.34) 0%, transparent 45%),
-    radial-gradient(circle at 85% 22%, rgba(124, 58, 237, 0.32) 0%, transparent 48%),
-    radial-gradient(circle at 50% 82%, rgba(16, 185, 129, 0.22) 0%, transparent 52%),
-    #050816;
+    radial-gradient(circle at 14% 10%, rgba(172, 30, 214, 0.34) 0%, transparent 48%),
+    radial-gradient(circle at 86% 24%, rgba(194, 110, 115, 0.26) 0%, transparent 50%),
+    radial-gradient(circle at 50% 85%, rgba(172, 30, 214, 0.18) 0%, transparent 55%),
+    #090607;
 }
 
 .mirage-scroll {
   flex: 1;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: calc(16px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(108px + env(safe-area-inset-bottom));
 }
 
 .mirage-container {
@@ -93,27 +94,32 @@ body,
 
 .mirage-title {
   margin: 0;
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
   font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 
 .mirage-kicker {
   font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.14em;
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--aurora-emerald);
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .mirage-section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.1em;
+  font-size: 12px;
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-secondary);
   margin-bottom: 8px;
@@ -124,16 +130,18 @@ body,
 }
 
 .mirage-card {
-  background: var(--surface-primary);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: linear-gradient(180deg, rgba(44, 38, 40, 0.82) 0%, rgba(34, 31, 32, 0.86) 100%);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 15px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  gap: 13px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 32px rgba(0, 0, 0, 0.42);
 }
 
 .mirage-row {
@@ -172,15 +180,16 @@ body,
 }
 
 .mirage-btn-primary {
-  background: linear-gradient(135deg, var(--aurora-teal), var(--aurora-emerald));
-  color: #041311;
+  background: var(--accent-gradient);
+  color: #ffffff;
   border-color: transparent;
+  box-shadow: 0 6px 18px rgba(172, 30, 214, 0.32);
 }
 
 .mirage-btn-highlight {
-  background: rgba(13, 148, 136, 0.22);
-  color: #5eead4;
-  border-color: rgba(45, 212, 191, 0.45);
+  background: rgba(172, 30, 214, 0.2);
+  color: #f3e8ff;
+  border-color: rgba(194, 110, 115, 0.48);
 }
 
 .mirage-btn-danger {
@@ -222,9 +231,35 @@ body,
 }
 
 .mirage-segmented button.active {
-  background: rgba(13, 148, 136, 0.28);
-  color: #5eead4;
-  border: 1px solid rgba(45, 212, 191, 0.35);
+  background: var(--accent-gradient);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 4px 12px rgba(172, 30, 214, 0.28);
+}
+
+.mirage-delay-chips {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mirage-delay-chip {
+  appearance: none;
+  border: 1px solid var(--border-subtle);
+  background: rgba(9, 6, 7, 0.52);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 4px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.mirage-delay-chip.active {
+  background: var(--accent-gradient);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(172, 30, 214, 0.35);
 }
 
 .mirage-slider-group {
@@ -246,10 +281,26 @@ body,
 }
 
 .mirage-slider {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  accent-color: var(--aurora-emerald);
-  height: 22px;
-  margin: 0;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(172, 30, 214, 0.48), rgba(194, 110, 115, 0.48));
+  outline: none;
+  margin: 8px 0;
+}
+
+.mirage-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid #ac1ed6;
+  box-shadow: 0 2px 10px rgba(172, 30, 214, 0.55);
+  cursor: pointer;
 }
 
 .mirage-toggle-row {
@@ -275,8 +326,9 @@ body,
 }
 
 .mirage-switch.on {
-  background: var(--aurora-emerald);
-  border-color: var(--aurora-emerald);
+  background: var(--accent-gradient);
+  border-color: transparent;
+  box-shadow: 0 0 12px rgba(172, 30, 214, 0.4);
 }
 
 .mirage-switch-thumb {
@@ -360,16 +412,23 @@ body,
 /* Bottom Navigation */
 .mirage-nav {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 18px;
+  right: 18px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  max-width: 420px;
+  margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  background: rgba(5, 8, 22, 0.86);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid var(--border-subtle);
-  padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+  gap: 6px;
+  background: rgba(34, 31, 32, 0.78);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 32px;
+  padding: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 36px rgba(0, 0, 0, 0.55);
   z-index: 20;
 }
 
@@ -381,15 +440,21 @@ body,
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 3px;
-  padding: 6px 0;
+  padding: 8px 0;
+  border-radius: 26px;
   font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 600;
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, sans-serif;
   cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.12s ease;
 }
 
 .mirage-nav-btn.active {
-  color: var(--aurora-emerald);
+  background: var(--accent-gradient);
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(172, 30, 214, 0.42);
 }
 
 /* Home Screen Launcher */

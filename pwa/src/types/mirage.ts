@@ -24,6 +24,12 @@ export type StepTriggerType = 'autoDelay' | 'touch' | 'remote';
 
 export type Step4Mode = 'shrinkVanish' | 'fadeIn' | 'fadeOut';
 
+export interface Step1Config {
+  trigger: StepTriggerType;
+  delaySeconds: number;
+  speedSeconds: number;
+}
+
 export interface StepConfig {
   trigger: StepTriggerType;
   delaySeconds: number;
@@ -73,6 +79,7 @@ export interface XMarkConfig {
   rotationDegrees: number;
   transitionStyle: TransitionStyle;
   triggerMode: TriggerMode;
+  step1: Step1Config;
   step2: StepConfig;
   step3: StepConfig;
   step4: Step4Config;
@@ -111,6 +118,11 @@ export const DEFAULT_XMARK_CONFIG: XMarkConfig = {
   rotationDegrees: 0,
   transitionStyle: 'move',
   triggerMode: 'hybrid',
+  step1: {
+    trigger: 'touch',
+    delaySeconds: 0,
+    speedSeconds: 0.45,
+  },
   step2: {
     trigger: 'touch',
     delaySeconds: 1.5,

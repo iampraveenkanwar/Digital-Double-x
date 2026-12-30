@@ -148,6 +148,10 @@ function mergeRoutineDefaults(stored: Partial<RoutineConfig>): RoutineConfig {
     xMark: {
       ...DEFAULT_ROUTINE_CONFIG.xMark,
       ...(storedX ?? {}),
+      step1: {
+        ...DEFAULT_ROUTINE_CONFIG.xMark.step1,
+        ...(storedX?.step1 ?? {}),
+      },
       step2: {
         ...DEFAULT_ROUTINE_CONFIG.xMark.step2,
         ...(storedX?.step2 ?? {}),

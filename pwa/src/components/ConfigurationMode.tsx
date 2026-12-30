@@ -5,6 +5,7 @@ import {
   CanvasContentMode,
   NormalizedPoint,
   RoutineConfig,
+  Step1Config,
   Step4Config,
   Step4Mode,
   StepConfig,
@@ -410,17 +411,24 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
           </div>
         </div>
 
-        {/* SECTION C: Routine, Timing & Per-Step Triggers (Steps 2-4) */}
+        {/* SECTION C: Routine, Timing & Per-Step Triggers (Steps 1-4) */}
         <div>
           <div className="mirage-section-header">
             <span>C · Routine &amp; Per-Step Triggers</span>
           </div>
           <div className="mirage-card">
-            <StepEditor
-              title="Step 2 (Waypoint 1 → 2)"
-              step={xMark.step2}
-              onChange={(next) => updateXMark({ step2: next })}
+            <Step1Editor
+              step1={xMark.step1}
+              onChange={(next) => updateXMark({ step1: next })}
             />
+
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
+              <StepEditor
+                title="Step 2 (Waypoint 1 → 2)"
+                step={xMark.step2}
+                onChange={(next) => updateXMark({ step2: next })}
+              />
+            </div>
 
             <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 12 }}>
               <StepEditor
@@ -596,6 +604,73 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
   );
 };
 
+const DELAY_PRESETS = [0, 1, 2, 5, 10];
+
+const DelayChips: React.FC<{
+  value: number;
+  onChange: (next: number) => void;
+}> = ({ value, onChange }) => (
+  <div className="mirage-delay-chips">
+    {DELAY_PRESETS.map((sec) => (
+      <button
+        key={sec}
+        type="button"
+        className={`mirage-delay-chip ${Math.abs(value - sec) < 0.05 ? 'active' : ''}`}
+        onClick={() => onChange(sec)}
+      >
+        {sec}s
+      </button>
+    ))}
+  </div>
+);
+
+const Step1Editor: React.FC<{
+  step1: Step1Config;
+  onChange: (next: Step1Config) => void;
+}> = ({ step1, onChange }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ fontSize: 13, fontWeight: 600 }}>Step 1 (Appear at Waypoint 1)</div>
+    <div className="mirage-segmented mirage-segmented-3">
+      {(['touch', 'remote', 'autoDelay'] as StepTriggerType[]).map((trig) => (
+        <button
+          key={trig}
+          type="button"
+          className={step1.trigger === trig ? 'active' : ''}
+          onClick={() => onChange({ ...step1, trigger: trig })}
+        >
+          {trig === 'autoDelay' ? 'Auto' : trig === 'touch' ? 'Touch' : 'Remote'}
+        </button>
+      ))}
+    </div>
+
+    <RangeRow
+      label="Step 1 Delay"
+      value={step1.delaySeconds}
+      min={0}
+      max={10}
+      step={0.5}
+      suffix="s"
+      decimals={1}
+      onChange={(v) => onChange({ ...step1, delaySeconds: v })}
+    />
+    <DelayChips
+      value={step1.delaySeconds}
+      onChange={(v) => onChange({ ...step1, delaySeconds: v })}
+    />
+
+    <RangeRow
+      label="Appear Speed"
+      value={step1.speedSeconds}
+      min={0.1}
+      max={3.0}
+      step={0.05}
+      suffix="s"
+      decimals={2}
+      onChange={(v) => onChange({ ...step1, speedSeconds: v })}
+    />
+  </div>
+);
+
 const StepEditor: React.FC<{
   title: string;
   step: StepConfig;
@@ -616,18 +691,20 @@ const StepEditor: React.FC<{
       ))}
     </div>
 
-    {step.trigger === 'autoDelay' && (
-      <RangeRow
-        label="Auto Delay"
-        value={step.delaySeconds}
-        min={1}
-        max={10}
-        step={0.5}
-        suffix="s"
-        decimals={1}
-        onChange={(v) => onChange({ ...step, delaySeconds: v })}
-      />
-    )}
+    <RangeRow
+      label="Step Delay"
+      value={step.delaySeconds}
+      min={0}
+      max={10}
+      step={0.5}
+      suffix="s"
+      decimals={1}
+      onChange={(v) => onChange({ ...step, delaySeconds: v })}
+    />
+    <DelayChips
+      value={step.delaySeconds}
+      onChange={(v) => onChange({ ...step, delaySeconds: v })}
+    />
 
     <RangeRow
       label="Speed Duration"
@@ -674,18 +751,20 @@ const Step4Editor: React.FC<{
       ))}
     </div>
 
-    {step4.trigger === 'autoDelay' && (
-      <RangeRow
-        label="Auto Delay"
-        value={step4.delaySeconds}
-        min={1}
-        max={10}
-        step={0.5}
-        suffix="s"
-        decimals={1}
-        onChange={(v) => onChange({ ...step4, delaySeconds: v })}
-      />
-    )}
+    <RangeRow
+      label="Step Delay"
+      value={step4.delaySeconds}
+      min={0}
+      max={10}
+      step={0.5}
+      suffix="s"
+      decimals={1}
+      onChange={(v) => onChange({ ...step4, delaySeconds: v })}
+    />
+    <DelayChips
+      value={step4.delaySeconds}
+      onChange={(v) => onChange({ ...step4, delaySeconds: v })}
+    />
 
     <RangeRow
       label="Fade Duration"

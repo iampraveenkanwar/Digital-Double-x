@@ -102,6 +102,9 @@ export const CameraModal: React.FC<CameraModalProps> = ({
       cancelled = true;
       stopCameraStream(streamRef.current);
       streamRef.current = null;
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
     };
   }, [isOpen, facingMode]);
 

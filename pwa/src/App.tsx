@@ -166,33 +166,31 @@ export const App: React.FC = () => {
         />
       )}
 
-      {(screen === 'camera' || screen === 'gallery') && (
-        <div style={{ display: screen === 'camera' ? 'contents' : 'none' }}>
-          <CameraModal
-            isOpen
-            onClose={() => setScreen('configure')}
-            onCapture={(blob, w, h) => void handleSavePhotoBlob(blob, w, h)}
-            showGrid={config.showCameraGrid}
-            onToggleGrid={() =>
-              handleUpdateConfig({
-                ...config,
-                showCameraGrid: !config.showCameraGrid,
-              })
+      {screen === 'camera' && (
+        <CameraModal
+          isOpen
+          onClose={() => setScreen('configure')}
+          onCapture={(blob, w, h) => void handleSavePhotoBlob(blob, w, h)}
+          showGrid={config.showCameraGrid}
+          onToggleGrid={() =>
+            handleUpdateConfig({
+              ...config,
+              showCameraGrid: !config.showCameraGrid,
+            })
+          }
+          lastPhotoSrc={latestThumbSrc}
+          onOpenGallery={() => {
+            if (galleryPhotos.length > 0) {
+              setActiveGalleryIndex(0);
+              engine.updateConfiguration(config.xMark);
+              engine.reset();
+              setScreen('gallery');
             }
-            lastPhotoSrc={latestThumbSrc}
-            onOpenGallery={() => {
-              if (galleryPhotos.length > 0) {
-                setActiveGalleryIndex(0);
-                engine.updateConfiguration(config.xMark);
-                engine.reset();
-                setScreen('gallery');
-              }
-            }}
-            onOpenConfigure={() => setScreen('configure')}
-            xMarkConfig={config.xMark}
-            animationState={animationState}
-          />
-        </div>
+          }}
+          onOpenConfigure={() => setScreen('configure')}
+          xMarkConfig={config.xMark}
+          animationState={animationState}
+        />
       )}
 
       {screen === 'gallery' && (
@@ -229,21 +227,33 @@ export const App: React.FC = () => {
               className="mirage-nav-btn"
               onClick={() => setScreen('home')}
             >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 10.5L12 3l9 7.5" />
+                <path d="M5 9.5V20a1 1 0 001 1h12a1 1 0 001-1V9.5" />
+              </svg>
               <span>Home</span>
-            </button>
-            <button
-              type="button"
-              className="mirage-nav-btn"
-              onClick={() => setScreen('camera')}
-            >
-              <span>Camera</span>
             </button>
             <button
               type="button"
               className="mirage-nav-btn active"
               onClick={() => setScreen('configure')}
             >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+              </svg>
               <span>Configure</span>
+            </button>
+            <button
+              type="button"
+              className="mirage-nav-btn"
+              onClick={() => setScreen('camera')}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <span>Camera</span>
             </button>
           </nav>
         </>

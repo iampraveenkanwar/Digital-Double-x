@@ -295,4 +295,21 @@ describe('AnimationEngine', () => {
     expect(fadeInEngine.getState().currentOpacity).toBeCloseTo(0.85, 3);
     fadeInEngine.destroy();
   });
+
+  it('waits for step1.delaySeconds before revealing at origin', async () => {
+    const engine = new AnimationEngine({
+      ...makeFastConfig([{ x: 0.4, y: 0.4 }]),
+      step1: { trigger: 'touch', delaySeconds: 0.06, speedSeconds: 0.05 },
+      step2: { trigger: 'touch', delaySeconds: 0, speedSeconds: 0.05, transitionStyle: 'move' },
+    });
+
+    const start = Date.now();
+    await engine.handleTouchTrigger();
+    const elapsed = Date.now() - start;
+
+    expect(elapsed).toBeGreaterThanOrEqual(50);
+    expect(engine.getState().currentStepNumber).toBe(1);
+    expect(engine.getState().stage).toEqual({ type: 'atOrigin' });
+    engine.destroy();
+  });
 });

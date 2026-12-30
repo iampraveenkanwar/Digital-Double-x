@@ -77,6 +77,60 @@ export async function requestWakeLock(): Promise<WakeLockSentinel | null> {
   }
 }
 
+export async function setCameraTorch(
+  stream: MediaStream | null,
+  enabled: boolean
+): Promise<boolean> {
+  if (!stream) return false;
+  const track = stream.getVideoTracks()[0];
+  if (!track || typeof track.applyConstraints !== 'function') return false;
+  try {
+    await track.applyConstraints({
+      advanced: [{ torch: enabled } as MediaTrackConstraintSet],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function playShutterSound(): void {
+  if (typeof window === 'undefined') return;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+
+  try {
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const triggerClick = (offset: number, freq: number, duration: number, gainLevel: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(140, now + offset + duration);
+      gain.gain.setValueAtTime(gainLevel, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + duration);
+    };
+
+    // Classic two-stage mechanical shutter click
+    triggerClick(0, 1900, 0.022, 0.24);
+    triggerClick(0.028, 1250, 0.026, 0.18);
+
+    window.setTimeout(() => {
+      void ctx.close().catch(() => undefined);
+    }, 200);
+  } catch {
+    // Ignore audio errors when autoplay/audio context is restricted
+  }
+}
+
 export async function releaseWakeLock(sentinel: WakeLockSentinel | null): Promise<void> {
   if (!sentinel) return;
   try {

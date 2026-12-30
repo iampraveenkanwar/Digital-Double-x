@@ -6,6 +6,8 @@ import { useStealthExit } from '../hooks/useStealthExit';
 import {
   CameraFacingMode,
   captureVideoFrameToBlob,
+  playShutterSound,
+  setCameraTorch,
   startCameraStream,
   stopCameraStream,
   toggleFacingMode,
@@ -47,6 +49,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
   const [zoom, setZoom] = useState<ZoomLevel>(1);
   const [localGrid, setLocalGrid] = useState<boolean>(showGrid);
   const [flashOn, setFlashOn] = useState<boolean>(false);
+  const [shutterFlash, setShutterFlash] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
   const [flyPreviewSrc, setFlyPreviewSrc] = useState<string | null>(null);
@@ -132,11 +135,24 @@ export const CameraModal: React.FC<CameraModalProps> = ({
     }, 480);
   };
 
+  const handleFlashToggle = () => {
+    setFlashOn((prev) => {
+      const next = !prev;
+      void setCameraTorch(streamRef.current, next);
+      return next;
+    });
+  };
+
   const handleCapture = async () => {
     const video = videoRef.current;
     if (!video || isCapturing) return;
     setIsCapturing(true);
     setError(null);
+    playShutterSound();
+    if (flashOn) {
+      setShutterFlash(true);
+      window.setTimeout(() => setShutterFlash(false), 140);
+    }
 
     try {
       const vw = video.videoWidth || 1080;
@@ -229,43 +245,74 @@ export const CameraModal: React.FC<CameraModalProps> = ({
       onTouchMove={stealth.onTouchMove}
       onTouchEnd={stealth.onTouchEnd}
     >
-      {/* Top Bar */}
-      <div className="ios-cam-topbar">
-        <div className="ios-cam-pill">
-          <span>JPEG</span>
-          <span style={{ opacity: 0.65 }}>24</span>
-        </div>
-
-        <div className="ios-cam-pill">
+      {/* Top Bar matching native iOS Camera */}
+      <div className="ios-cam-topbar-wrap">
+        <div className="ios-cam-topbar-utility">
           <button
             type="button"
-            className={`ios-cam-icon-btn ${flashOn ? 'active' : ''}`}
-            onClick={() => setFlashOn((prev) => !prev)}
-            aria-label="Toggle flash indicator"
-            title="Flash"
+            className="ios-cam-stack-btn"
+            onClick={() => (onOpenConfigure ? onOpenConfigure() : onClose())}
+            aria-label={onOpenConfigure ? 'Open Configure' : 'Close Camera'}
+            title={onOpenConfigure ? 'Configure' : 'Close'}
           >
-            ⚡
-          </button>
-          <button
-            type="button"
-            className={`ios-cam-icon-btn ${gridVisible ? 'active' : ''}`}
-            onClick={handleGridToggle}
-            aria-label="Toggle 3x3 grid"
-            title="Grid"
-          >
-            #
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="7" y="7" width="12" height="12" rx="2" />
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+            </svg>
           </button>
         </div>
 
-        <button
-          type="button"
-          className="ios-cam-circle-btn"
-          onClick={() => (onOpenConfigure ? onOpenConfigure() : onClose())}
-          aria-label={onOpenConfigure ? 'Open Configure' : 'Close Camera'}
-          title={onOpenConfigure ? 'Configure' : 'Close'}
-        >
-          {onOpenConfigure ? '☰' : '✕'}
-        </button>
+        <div className="ios-cam-topbar">
+          <div className="ios-cam-pill">
+            <span>JPEG</span>
+            <span style={{ opacity: 0.65, fontSize: 10 }}>24</span>
+          </div>
+
+          <div className="ios-cam-pill ios-cam-pill-icons">
+            <span className="ios-cam-icon-btn" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12.5 3a9 9 0 108.5 11.9A7.2 7.2 0 0112.5 3z" />
+              </svg>
+            </span>
+            <button
+              type="button"
+              className={`ios-cam-icon-btn ${flashOn ? 'active' : ''}`}
+              onClick={handleFlashToggle}
+              aria-label={flashOn ? 'Turn flash off' : 'Turn flash on'}
+              title={flashOn ? 'Flash On' : 'Flash Off'}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill={flashOn ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </button>
+            <span className="ios-cam-icon-btn" aria-hidden="true" style={{ opacity: 0.6 }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <circle cx="12" cy="12" r="8" />
+                <circle cx="12" cy="12" r="3" />
+                <line x1="4" y1="4" x2="20" y2="20" />
+              </svg>
+            </span>
+            <button
+              type="button"
+              className={`ios-cam-icon-btn ${gridVisible ? 'active' : ''}`}
+              onClick={handleGridToggle}
+              aria-label="Toggle 3x3 grid"
+              title="Grid"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="6" cy="7" r="1.5" />
+                <circle cx="12" cy="7" r="1.5" />
+                <circle cx="18" cy="7" r="1.5" />
+                <circle cx="6" cy="12" r="1.5" />
+                <circle cx="12" cy="12" r="1.5" />
+                <circle cx="18" cy="12" r="1.5" />
+                <circle cx="6" cy="17" r="1.5" />
+                <circle cx="12" cy="17" r="1.5" />
+                <circle cx="18" cy="17" r="1.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Center 4:3 Viewfinder */}
@@ -304,6 +351,18 @@ export const CameraModal: React.FC<CameraModalProps> = ({
               {error}
             </div>
           )}
+
+          {/* Live Text / Scan badge matching iOS Camera */}
+          <div className="ios-cam-scan-badge" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2" />
+              <line x1="8" y1="9" x2="16" y2="9" />
+              <line x1="8" y1="12" x2="16" y2="12" />
+              <line x1="8" y1="15" x2="13" y2="15" />
+            </svg>
+          </div>
+
+          {shutterFlash && <div className="ios-cam-shutter-flash" aria-hidden="true" />}
 
           {/* Zoom Selector */}
           <div className="ios-cam-zoom-bar">

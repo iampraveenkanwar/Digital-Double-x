@@ -1008,3 +1008,63 @@ body,
   box-shadow: 0 0 32px rgba(172, 30, 214, 0.42);
   animation: mirage-icon-spin 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
 }
+
+.ios-cam-topbar-wrap {
+  display: flex;
+  flex-direction: column;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
+  gap: 8px;
+  z-index: 4;
+}
+
+.ios-cam-topbar-utility {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 4px;
+}
+
+.ios-cam-stack-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ios-cam-topbar-wrap .ios-cam-topbar {
+  padding: 0;
+}
+
+.ios-cam-pill-icons {
+  gap: 12px;
+  padding: 6px 12px;
+}
+
+.ios-cam-scan-badge {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.72);
+  color: rgba(255, 255, 255, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ios-cam-shutter-flash {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.88);
+  pointer-events: none;
+  z-index: 9;
+}

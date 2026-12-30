@@ -1,4 +1,4 @@
-const CACHE_NAME = 'project-mirage-v11';
+const CACHE_NAME = 'project-mirage-v13';
 const APP_SHELL_URLS = [
   './',
   './index.html',

@@ -255,162 +255,6 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
           </div>
         </div>
 
-        {/* ROUTINES & PRESETS */}
-        <div>
-          <div className="mirage-section-header">
-            <span>Routines &amp; Presets</span>
-            <span className="mirage-section-trailing">{routines.length} Saved</span>
-          </div>
-          <div className="mirage-card">
-            <form
-              onSubmit={(e) => void handleSaveNewRoutine(e)}
-              style={{ display: 'flex', gap: 8, alignItems: 'center' }}
-            >
-              <input
-                type="text"
-                placeholder="Routine name (e.g. Palm Jump)"
-                value={routineName}
-                onChange={(e) => setRoutineName(e.target.value)}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  padding: '10px 14px',
-                  borderRadius: 999,
-                  border: '1px solid var(--border-subtle)',
-                  background: 'rgba(9, 6, 7, 0.6)',
-                  color: 'var(--text-primary)',
-                  fontSize: 13,
-                  outline: 'none',
-                }}
-              />
-              <button
-                type="submit"
-                className="mirage-btn mirage-btn-primary"
-                style={{ padding: '10px 16px', flexShrink: 0 }}
-              >
-                Save Routine
-              </button>
-            </form>
-
-            {routineBanner && (
-              <div style={{ fontSize: 12, color: '#6ee7b7' }}>{routineBanner}</div>
-            )}
-
-            {routines.length === 0 ? (
-              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                Save your current Steps 1–4 triggers, delays, and X-Mark appearance as a reusable routine preset.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {routines.map((preset) => (
-                  <div
-                    key={preset.id}
-                    style={{
-                      padding: '10px 12px',
-                      borderRadius: 16,
-                      background: 'rgba(9, 6, 7, 0.45)',
-                      border: '1px solid var(--border-subtle)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 8,
-                    }}
-                  >
-                    {editingRoutineId === preset.id ? (
-                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                        <input
-                          type="text"
-                          value={editingRoutineName}
-                          onChange={(e) => setEditingRoutineName(e.target.value)}
-                          autoFocus
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            padding: '7px 12px',
-                            borderRadius: 999,
-                            border: '1px solid var(--border-strong)',
-                            background: 'rgba(9, 6, 7, 0.75)',
-                            color: 'var(--text-primary)',
-                            fontSize: 12,
-                            outline: 'none',
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="mirage-btn mirage-btn-primary"
-                          style={{ padding: '6px 12px', fontSize: 11 }}
-                          onClick={() => void handleRenameRoutine(preset)}
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          className="mirage-btn"
-                          style={{ padding: '6px 10px', fontSize: 11 }}
-                          onClick={() => {
-                            setEditingRoutineId(null);
-                            setEditingRoutineName('');
-                          }}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="mirage-row">
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {preset.name}
-                          </div>
-                          <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                            {preset.xMark.step4.mode} · {preset.xMark.strokeWidth.toFixed(1)}pt · {Math.round(preset.xMark.opacity * 100)}%
-                          </div>
-                        </div>
-                        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                          <button
-                            type="button"
-                            className="mirage-btn mirage-btn-highlight"
-                            style={{ padding: '6px 12px', fontSize: 11 }}
-                            onClick={() => handleLoadRoutine(preset)}
-                          >
-                            Load
-                          </button>
-                          <button
-                            type="button"
-                            className="mirage-btn"
-                            style={{ padding: '6px 10px', fontSize: 11 }}
-                            onClick={() => {
-                              setEditingRoutineId(preset.id);
-                              setEditingRoutineName(preset.name);
-                            }}
-                          >
-                            Rename
-                          </button>
-                          <button
-                            type="button"
-                            className="mirage-btn"
-                            style={{ padding: '6px 10px', fontSize: 11 }}
-                            onClick={() => void handleUpdateRoutine(preset)}
-                            title="Overwrite preset with current settings"
-                          >
-                            Update
-                          </button>
-                          <button
-                            type="button"
-                            className="mirage-btn mirage-btn-danger"
-                            style={{ padding: '6px 10px', fontSize: 11 }}
-                            onClick={() => void handleDeleteRoutine(preset)}
-                          >
-                            Del
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* SECTION A: Target Photo, Home Screen & Waypoints 1-3 */}
         <div>
           <div className="mirage-section-header">
@@ -815,6 +659,162 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
               <HealthRow label="Remote Key Configured" ok={Boolean(config.remoteKeyCode)} text={config.remoteKeyCode} />
               <HealthRow label="Offline SW Ready" ok={swReady} text={swReady ? 'Cached' : 'Pending'} />
             </div>
+          </div>
+        </div>
+
+        {/* ROUTINES & PRESETS */}
+        <div>
+          <div className="mirage-section-header">
+            <span>Routines &amp; Presets</span>
+            <span className="mirage-section-trailing">{routines.length} Saved</span>
+          </div>
+          <div className="mirage-card">
+            <form
+              onSubmit={(e) => void handleSaveNewRoutine(e)}
+              style={{ display: 'flex', gap: 8, alignItems: 'center' }}
+            >
+              <input
+                type="text"
+                placeholder="Routine name (e.g. Palm Jump)"
+                value={routineName}
+                onChange={(e) => setRoutineName(e.target.value)}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  padding: '10px 14px',
+                  borderRadius: 999,
+                  border: '1px solid var(--border-subtle)',
+                  background: 'rgba(9, 6, 7, 0.6)',
+                  color: 'var(--text-primary)',
+                  fontSize: 13,
+                  outline: 'none',
+                }}
+              />
+              <button
+                type="submit"
+                className="mirage-btn mirage-btn-primary"
+                style={{ padding: '10px 16px', flexShrink: 0 }}
+              >
+                Save Routine
+              </button>
+            </form>
+
+            {routineBanner && (
+              <div style={{ fontSize: 12, color: '#6ee7b7' }}>{routineBanner}</div>
+            )}
+
+            {routines.length === 0 ? (
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                Save your current Steps 1–4 triggers, delays, and X-Mark appearance as a reusable routine preset.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {routines.map((preset) => (
+                  <div
+                    key={preset.id}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 16,
+                      background: 'rgba(9, 6, 7, 0.45)',
+                      border: '1px solid var(--border-subtle)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
+                    }}
+                  >
+                    {editingRoutineId === preset.id ? (
+                      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <input
+                          type="text"
+                          value={editingRoutineName}
+                          onChange={(e) => setEditingRoutineName(e.target.value)}
+                          autoFocus
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            padding: '7px 12px',
+                            borderRadius: 999,
+                            border: '1px solid var(--border-strong)',
+                            background: 'rgba(9, 6, 7, 0.75)',
+                            color: 'var(--text-primary)',
+                            fontSize: 12,
+                            outline: 'none',
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="mirage-btn mirage-btn-primary"
+                          style={{ padding: '6px 12px', fontSize: 11 }}
+                          onClick={() => void handleRenameRoutine(preset)}
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          className="mirage-btn"
+                          style={{ padding: '6px 10px', fontSize: 11 }}
+                          onClick={() => {
+                            setEditingRoutineId(null);
+                            setEditingRoutineName('');
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="mirage-row">
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 13, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {preset.name}
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                            {preset.xMark.step4.mode} · {preset.xMark.strokeWidth.toFixed(1)}pt · {Math.round(preset.xMark.opacity * 100)}%
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            className="mirage-btn mirage-btn-highlight"
+                            style={{ padding: '6px 12px', fontSize: 11 }}
+                            onClick={() => handleLoadRoutine(preset)}
+                          >
+                            Load
+                          </button>
+                          <button
+                            type="button"
+                            className="mirage-btn"
+                            style={{ padding: '6px 10px', fontSize: 11 }}
+                            onClick={() => {
+                              setEditingRoutineId(preset.id);
+                              setEditingRoutineName(preset.name);
+                            }}
+                          >
+                            Rename
+                          </button>
+                          <button
+                            type="button"
+                            className="mirage-btn"
+                            style={{ padding: '6px 10px', fontSize: 11 }}
+                            onClick={() => void handleUpdateRoutine(preset)}
+                            title="Overwrite preset with current settings"
+                          >
+                            Update
+                          </button>
+                          <button
+                            type="button"
+                            className="mirage-btn mirage-btn-danger"
+                            style={{ padding: '6px 10px', fontSize: 11 }}
+                            onClick={() => void handleDeleteRoutine(preset)}
+                          >
+                            Del
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

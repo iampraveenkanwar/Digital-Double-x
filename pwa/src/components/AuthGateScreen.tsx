@@ -95,6 +95,20 @@ export const AuthGateScreen: React.FC<AuthGateScreenProps> = ({
     onSignedIn();
   };
 
+  if (isAuthenticated && isChecking) {
+    return (
+      <div className="mirage-scroll aurora-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="mirage-loader-wrap" aria-label="Loading Digital Double X">
+          <img
+            src="./icons/icon-192.png"
+            alt="Digital Double X"
+            className="mirage-loader-icon"
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mirage-scroll aurora-bg" style={{ display: 'flex', alignItems: 'center' }}>
       <div className="mirage-container" style={{ width: '100%', maxWidth: 400 }}>

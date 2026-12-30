@@ -979,3 +979,32 @@ body,
   padding: 8px 12px;
   border-radius: 8px;
 }
+
+@keyframes mirage-icon-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.04);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.mirage-loader-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.mirage-loader-icon {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  box-shadow: 0 0 32px rgba(172, 30, 214, 0.42);
+  animation: mirage-icon-spin 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}

@@ -250,22 +250,59 @@ export const GalleryViewer: React.FC<GalleryViewerProps> = ({
     }
   };
 
+  const [favorited, setFavorited] = useState(false);
+
+  const dateLabel = activePhoto
+    ? (() => {
+        const d = new Date(activePhoto.createdAt);
+        const now = new Date();
+        const isToday = d.toDateString() === now.toDateString();
+        const day = isToday ? 'Today' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+        return { day, time };
+      })()
+    : { day: 'Today', time: '' };
+
   return (
     <div className="ios-gallery-root">
-      {/* Top Bar */}
+      {/* Top Bar matching native iOS Photos */}
       <div className="ios-gallery-topbar">
         <button
           type="button"
-          className="ios-gallery-back"
+          className="ios-gallery-glass-circle"
           onClick={onBackToCamera}
           aria-label="Back to Camera"
         >
-          ‹
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
         </button>
 
-        <div className="ios-gallery-title-pill">Today</div>
+        <div className="ios-gallery-title-pill ios-gallery-glass-pill">
+          <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.15 }}>{dateLabel.day}</div>
+          {dateLabel.time && (
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.72)', lineHeight: 1.15 }}>
+              {dateLabel.time}
+            </div>
+          )}
+        </div>
 
-        <div style={{ width: 36 }} />
+        <div className="ios-gallery-glass-pill ios-gallery-top-actions">
+          <span className="ios-gallery-pill-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="7" y="7" width="12" height="10" rx="2" />
+              <path d="M5 15H4a2 2 0 01-2-2V5a2 2 0 012-2h10a2 2 0 012 2v1" />
+              <circle cx="11" cy="11" r="1" fill="currentColor" />
+            </svg>
+          </span>
+          <span className="ios-gallery-pill-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="12" r="1.7" />
+              <circle cx="12" cy="12" r="1.7" />
+              <circle cx="19" cy="12" r="1.7" />
+            </svg>
+          </span>
+        </div>
       </div>
 
       {/* Transformed Photo + Digital X Stage */}
@@ -304,9 +341,9 @@ export const GalleryViewer: React.FC<GalleryViewerProps> = ({
         </div>
       </div>
 
-      {/* Bottom Scrubber & Actions */}
+      {/* Bottom Scrubber & Native iOS Toolbar */}
       <div className="ios-gallery-bottom">
-        {photos.length > 1 && (
+        {photos.length > 0 && (
           <div className="ios-gallery-scrubber">
             {photos.map((photo, idx) => (
               <button
@@ -325,22 +362,62 @@ export const GalleryViewer: React.FC<GalleryViewerProps> = ({
         <div className="ios-gallery-actions">
           <button
             type="button"
-            className="ios-gallery-action-btn"
+            className="ios-gallery-glass-circle ios-gallery-action-circle"
             onClick={() => void handleShare()}
             aria-label="Share photo"
           >
-            ↑
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8" />
+              <polyline points="16 6 12 2 8 6" />
+              <line x1="12" y1="2" x2="12" y2="15" />
+            </svg>
           </button>
+
+          <div className="ios-gallery-glass-pill ios-gallery-center-pill">
+            <button
+              type="button"
+              className="ios-gallery-pill-icon"
+              onClick={() => setFavorited((f) => !f)}
+              aria-label="Favorite"
+              style={{ color: favorited ? '#ff375f' : '#ffffff' }}
+            >
+              <svg width="19" height="19" viewBox="0 0 24 24" fill={favorited ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
+              </svg>
+            </button>
+            <span className="ios-gallery-pill-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <line x1="12" y1="16" x2="12" y2="11" />
+                <circle cx="12" cy="8" r="0.8" fill="currentColor" />
+              </svg>
+            </span>
+            <span className="ios-gallery-pill-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <circle cx="9" cy="7" r="2" fill="#1c1c1e" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <circle cx="15" cy="12" r="2" fill="#1c1c1e" />
+                <line x1="4" y1="17" x2="20" y2="17" />
+                <circle cx="11" cy="17" r="2" fill="#1c1c1e" />
+              </svg>
+            </span>
+          </div>
 
           <button
             type="button"
-            className="ios-gallery-action-btn"
+            className="ios-gallery-glass-circle ios-gallery-action-circle"
             onClick={() => {
               if (activePhoto) onDeletePhoto(activePhoto.id);
             }}
             aria-label="Delete photo"
           >
-            🗑
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
+              <path d="M10 11v6M14 11v6" />
+              <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2" />
+            </svg>
           </button>
         </div>
       </div>

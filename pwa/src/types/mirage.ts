@@ -52,6 +52,14 @@ export interface GalleryPhoto {
   height: number;
 }
 
+export interface SavedRoutinePreset {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  xMark: XMarkConfig;
+}
+
 export type EffectTriggerAction =
   | { type: 'appear' }
   | { type: 'moveNext' }

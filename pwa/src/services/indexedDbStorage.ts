@@ -1,14 +1,16 @@
-import { DEFAULT_ROUTINE_CONFIG, GalleryPhoto, RoutineConfig } from '../types/mirage';
+import { DEFAULT_ROUTINE_CONFIG, GalleryPhoto, RoutineConfig, SavedRoutinePreset } from '../types/mirage';
 
 const DB_NAME = 'project-mirage-db';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE_NAME = 'mirageStore';
 const PHOTOS_STORE = 'photos';
 const GALLERY_STORE = 'gallery';
+const ROUTINES_STORE = 'routines';
 
 const KEY_ROUTINE_CONFIG = 'routineConfig';
 const KEY_TARGET_PHOTO = 'targetPhotoBlob';
 const KEY_HOME_SCREEN = 'homeScreen';
+const KEY_ROUTINES_FALLBACK = 'mirageRoutinesFallback';
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -29,6 +31,9 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(GALLERY_STORE)) {
         db.createObjectStore(GALLERY_STORE, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(ROUTINES_STORE)) {
+        db.createObjectStore(ROUTINES_STORE, { keyPath: 'id' });
       }
     };
 
@@ -234,6 +239,52 @@ export async function loadGalleryPhotos(): Promise<GalleryPhoto[]> {
 
 export async function deleteGalleryPhoto(id: string): Promise<void> {
   await deleteValue(GALLERY_STORE, id);
+}
+
+export async function saveRoutinePreset(preset: SavedRoutinePreset): Promise<void> {
+  try {
+    await putValue(ROUTINES_STORE, undefined, preset);
+  } catch {
+    if (typeof localStorage !== 'undefined') {
+      const existing = await loadRoutinePresets();
+      const next = [preset, ...existing.filter((p) => p.id !== preset.id)];
+      localStorage.setItem(KEY_ROUTINES_FALLBACK, JSON.stringify(next));
+    }
+  }
+}
+
+export async function loadRoutinePresets(): Promise<SavedRoutinePreset[]> {
+  try {
+    const items = await getAllValues<SavedRoutinePreset>(ROUTINES_STORE);
+    return items.sort((a, b) => b.updatedAt - a.updatedAt);
+  } catch {
+    if (typeof localStorage !== 'undefined') {
+      const raw = localStorage.getItem(KEY_ROUTINES_FALLBACK);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw) as SavedRoutinePreset[];
+          return parsed.sort((a, b) => b.updatedAt - a.updatedAt);
+        } catch {
+          return [];
+        }
+      }
+    }
+    return [];
+  }
+}
+
+export async function deleteRoutinePreset(id: string): Promise<void> {
+  try {
+    await deleteValue(ROUTINES_STORE, id);
+  } catch {
+    if (typeof localStorage !== 'undefined') {
+      const existing = await loadRoutinePresets();
+      localStorage.setItem(
+        KEY_ROUTINES_FALLBACK,
+        JSON.stringify(existing.filter((p) => p.id !== id))
+      );
+    }
+  }
 }
 
 export async function clearAllStorage(): Promise<void> {

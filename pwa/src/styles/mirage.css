@@ -160,7 +160,7 @@ body,
 .mirage-btn {
   appearance: none;
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   background: var(--surface-secondary);
   color: var(--text-primary);
   font-size: 13px;
@@ -209,13 +209,14 @@ body,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   background: rgba(5, 8, 22, 0.55);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 3px;
-  gap: 3px;
+  border-radius: 20px;
+  padding: 4px;
+  gap: 4px;
 }
 
 .mirage-segmented-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 999px;
 }
 
 .mirage-segmented button {
@@ -225,8 +226,8 @@ body,
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
-  padding: 7px 8px;
-  border-radius: 7px;
+  padding: 8px 10px;
+  border-radius: 999px;
   cursor: pointer;
 }
 
@@ -1067,4 +1068,69 @@ body,
   background: rgba(255, 255, 255, 0.88);
   pointer-events: none;
   z-index: 9;
+}
+
+.ios-gallery-glass-circle {
+  appearance: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: rgba(38, 38, 42, 0.58);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ios-gallery-action-circle {
+  width: 46px;
+  height: 46px;
+}
+
+.ios-gallery-glass-pill {
+  background: rgba(38, 38, 42, 0.58);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  color: #ffffff;
+}
+
+.ios-gallery-title-pill {
+  padding: 5px 18px;
+  text-align: center;
+}
+
+.ios-gallery-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  height: 42px;
+}
+
+.ios-gallery-center-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  padding: 0 20px;
+  height: 46px;
+}
+
+.ios-gallery-pill-icon {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
 }

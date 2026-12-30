@@ -13,6 +13,7 @@ import {
   TransitionStyle,
   XMarkConfig,
 } from '../types/mirage';
+import { LicenseValidationResult } from '../services/authLicenseService';
 import { CameraModal } from './CameraModal';
 import { ImageCanvas } from './ImageCanvas';
 
@@ -26,6 +27,10 @@ interface ConfigurationModeProps {
   onSavePhotoBlob: (blob: Blob | null, width?: number, height?: number) => void;
   onSaveHomeScreenBlob: (blob: Blob | null) => void;
   onResetAll: () => void;
+  userEmail?: string | null;
+  licenseResult?: LicenseValidationResult | null;
+  onOpenAdmin?: () => void;
+  onSignOut?: () => void;
 }
 
 const INK_PRESETS = [
@@ -46,6 +51,10 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
   onSavePhotoBlob,
   onSaveHomeScreenBlob,
   onResetAll,
+  userEmail,
+  licenseResult,
+  onOpenAdmin,
+  onSignOut,
 }) => {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [learningKey, setLearningKey] = useState(false);
@@ -166,7 +175,7 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
       <div className="mirage-container">
         <div className="mirage-header">
           <div>
-            <div className="mirage-kicker">Project Mirage</div>
+            <div className="mirage-kicker">Digital Double X</div>
             <h1 className="mirage-title">Configure Routine</h1>
           </div>
         </div>
@@ -578,6 +587,75 @@ export const ConfigurationMode: React.FC<ConfigurationModeProps> = ({
           </div>
         </div>
 
+        {licenseResult && (
+          <div>
+            <div className="mirage-section-header">
+              <span>F · Account &amp; License</span>
+              <span className="mirage-section-trailing">
+                {licenseResult.offlineGrace ? 'Offline Grace' : 'Verified'}
+              </span>
+            </div>
+            <div className="mirage-card">
+              <div className="mirage-row" style={{ fontSize: 12 }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Account</span>
+                <span className="mirage-mono">{userEmail ?? 'Local'}</span>
+              </div>
+              <div className="mirage-row" style={{ fontSize: 12 }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Plan</span>
+                <span className="mirage-mono">{licenseResult.licenseType ?? 'active'}</span>
+              </div>
+              <div className="mirage-row" style={{ fontSize: 12 }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Expires</span>
+                <span className="mirage-mono">
+                  {licenseResult.expiresAt
+                    ? new Date(licenseResult.expiresAt).toLocaleDateString()
+                    : 'Lifetime'}
+                </span>
+              </div>
+              <div className="mirage-row" style={{ fontSize: 12 }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Devices</span>
+                <span className="mirage-mono">
+                  {licenseResult.activeDevices ?? 1} / {licenseResult.maxDevices ?? 2}
+                </span>
+              </div>
+              {licenseResult.role === 'admin' && onOpenAdmin && (
+                <button
+                  type="button"
+                  className="mirage-btn mirage-btn-primary"
+                  onClick={onOpenAdmin}
+                >
+                  Open Admin Dashboard
+                </button>
+              )}
+              {onSignOut && (
+                <button type="button" className="mirage-btn" onClick={onSignOut}>
+                  Sign Out
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div>
+          <div className="mirage-section-header">
+            <span>G · About</span>
+          </div>
+          <div className="mirage-card">
+            <div className="mirage-row" style={{ fontSize: 12 }}>
+              <span style={{ color: 'var(--text-secondary)' }}>Application</span>
+              <span className="mirage-mono">Digital Double X</span>
+            </div>
+            <div className="mirage-row" style={{ fontSize: 12 }}>
+              <span style={{ color: 'var(--text-secondary)' }}>Version</span>
+              <span className="mirage-mono">1.0.0</span>
+            </div>
+            <div className="mirage-row" style={{ fontSize: 12 }}>
+              <span style={{ color: 'var(--text-secondary)' }}>Created By</span>
+              <span className="mirage-mono">Praveen Kanwar</span>
+            </div>
+          </div>
+        </div>
+
         <button
           type="button"
           className="mirage-btn mirage-btn-solid-danger"
@@ -777,15 +855,21 @@ const Step4Editor: React.FC<{
       onChange={(v) => onChange({ ...step4, fadeDuration: v })}
     />
 
-    <div className="mirage-segmented mirage-segmented-3">
-      {(['shrinkVanish', 'fadeOut', 'fadeIn'] as Step4Mode[]).map((mode) => (
+    <div className="mirage-segmented">
+      {(['shrinkVanish', 'cornerErase', 'fadeOut', 'fadeIn'] as Step4Mode[]).map((mode) => (
         <button
           key={mode}
           type="button"
           className={step4.mode === mode ? 'active' : ''}
           onClick={() => onChange({ ...step4, mode })}
         >
-          {mode === 'shrinkVanish' ? 'Dot Vanish' : mode === 'fadeOut' ? 'Fade Out' : 'Fade In'}
+          {mode === 'shrinkVanish'
+            ? 'Dot Vanish'
+            : mode === 'cornerErase'
+            ? 'Corner Erase'
+            : mode === 'fadeOut'
+            ? 'Fade Out'
+            : 'Fade In'}
         </button>
       ))}
     </div>

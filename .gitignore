@@ -1,6 +1,10 @@
 node_modules/
 pwa/node_modules/
 pwa/dist/
+.env.local
+.env*.local
+pwa/.env.local
+pwa/.env.*.local
 .DS_Store
 build/
 *.xcuserstate

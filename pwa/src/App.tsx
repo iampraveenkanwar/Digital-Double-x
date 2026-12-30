@@ -1,9 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AdminDashboard } from './components/AdminDashboard';
+import { AuthGateScreen } from './components/AuthGateScreen';
 import { CameraModal } from './components/CameraModal';
 import { ConfigurationMode } from './components/ConfigurationMode';
 import { GalleryViewer } from './components/GalleryViewer';
 import { HomeLauncher } from './components/HomeLauncher';
 import { AnimationEngine, AnimationStateSnapshot } from './engine/animationEngine';
+import { isSupabaseConfigured, supabase } from './lib/supabaseClient';
+import {
+  LicenseValidationResult,
+  signOutMirage,
+  validateLicenseWithServer,
+} from './services/authLicenseService';
 import {
   blobToDataUrl,
   clearAllStorage,
@@ -23,10 +31,20 @@ import {
   RoutineConfig,
 } from './types/mirage';
 
-type AppScreen = 'home' | 'camera' | 'gallery' | 'configure';
+type AppScreen = 'home' | 'camera' | 'gallery' | 'configure' | 'admin';
 
 export const App: React.FC = () => {
   const [screen, setScreen] = useState<AppScreen>('configure');
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(!isSupabaseConfigured);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [licenseResult, setLicenseResult] = useState<LicenseValidationResult | null>(
+    isSupabaseConfigured ? null : { valid: true, reason: 'LOCAL_DEV', role: 'user' }
+  );
+  const [checkingLicense, setCheckingLicense] = useState<boolean>(isSupabaseConfigured);
+  const [needsPasswordSetup, setNeedsPasswordSetup] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return /type=(invite|recovery)/i.test(window.location.hash);
+  });
   const [config, setConfig] = useState<RoutineConfig>(DEFAULT_ROUTINE_CONFIG);
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [homeScreenSrc, setHomeScreenSrc] = useState<string | null>(null);
@@ -42,6 +60,55 @@ export const App: React.FC = () => {
   const [animationState, setAnimationState] = useState<AnimationStateSnapshot>(() =>
     engine.getState()
   );
+
+  const runAuthAndLicenseCheck = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) return;
+    setCheckingLicense(true);
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session) {
+      setIsAuthenticated(false);
+      setUserEmail(null);
+      setLicenseResult({ valid: false, reason: 'UNAUTHENTICATED' });
+      setCheckingLicense(false);
+      return;
+    }
+
+    setIsAuthenticated(true);
+    setUserEmail(session.user.email ?? null);
+    const validation = await validateLicenseWithServer();
+    setLicenseResult(validation);
+    setCheckingLicense(false);
+
+    if (
+      validation.valid &&
+      validation.role === 'admin' &&
+      typeof window !== 'undefined' &&
+      (window.location.pathname.endsWith('/admin') || window.location.hash === '#/admin')
+    ) {
+      setScreen('admin');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    void runAuthAndLicenseCheck();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setNeedsPasswordSetup(true);
+      }
+      void runAuthAndLicenseCheck();
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [runAuthAndLicenseCheck]);
 
   useEffect(() => {
     const unsubscribe = engine.subscribe((snapshot) => {
@@ -155,8 +222,35 @@ export const App: React.FC = () => {
 
   const latestThumbSrc = galleryPhotos[0]?.dataUrl ?? imageSrc;
 
+  if (isSupabaseConfigured && (needsPasswordSetup || !isAuthenticated || !licenseResult?.valid)) {
+    return (
+      <div className="mirage-app">
+        <AuthGateScreen
+          isAuthenticated={isAuthenticated}
+          needsPasswordSetup={needsPasswordSetup}
+          userEmail={userEmail}
+          licenseResult={licenseResult}
+          isChecking={checkingLicense}
+          onRetryValidation={() => void runAuthAndLicenseCheck()}
+          onSignedIn={() => void runAuthAndLicenseCheck()}
+          onPasswordSet={() => {
+            setNeedsPasswordSetup(false);
+            if (typeof window !== 'undefined' && window.location.hash) {
+              window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+            void runAuthAndLicenseCheck();
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="mirage-app">
+      {screen === 'admin' && licenseResult?.role === 'admin' && (
+        <AdminDashboard onBack={() => setScreen('configure')} />
+      )}
+
       {screen === 'home' && (
         <HomeLauncher
           homeScreenSrc={homeScreenSrc}
@@ -219,6 +313,14 @@ export const App: React.FC = () => {
             onSavePhotoBlob={(blob, w, h) => void handleSavePhotoBlob(blob, w, h)}
             onSaveHomeScreenBlob={(blob) => void handleSaveHomeScreenBlob(blob)}
             onResetAll={() => void handleResetAll()}
+            userEmail={isSupabaseConfigured ? userEmail : null}
+            licenseResult={isSupabaseConfigured ? licenseResult : null}
+            onOpenAdmin={
+              isSupabaseConfigured && licenseResult?.role === 'admin'
+                ? () => setScreen('admin')
+                : undefined
+            }
+            onSignOut={isSupabaseConfigured ? () => void signOutMirage() : undefined}
           />
 
           <nav className="mirage-nav" aria-label="Mode Navigation">

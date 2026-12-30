@@ -22,7 +22,7 @@ export type TriggerMode = 'manualStep' | 'autoDelay' | 'hybrid';
 
 export type StepTriggerType = 'autoDelay' | 'touch' | 'remote';
 
-export type Step4Mode = 'shrinkVanish' | 'fadeIn' | 'fadeOut';
+export type Step4Mode = 'shrinkVanish' | 'cornerErase' | 'fadeOut' | 'fadeIn';
 
 export interface Step1Config {
   trigger: StepTriggerType;

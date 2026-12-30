@@ -14,6 +14,7 @@ export interface XMarkRenderOptions {
   scale?: number;
   vanishBlurPx?: number;
   vanishProgress?: number;
+  eraseProgress?: number;
 }
 
 export interface RgbaColor {
@@ -87,7 +88,8 @@ function buildTaperedStrokePolygon(
   strokeIndex: number,
   strokeWidth: number,
   irregularity: number,
-  seed: number
+  seed: number,
+  eraseProgress: number = 0
 ): NormalizedPoint[] {
   const rng = new SeededRng((seed >>> 0) + strokeIndex * 7919 + 131);
   const irr = Math.min(Math.max(irregularity, 0), 1);
@@ -149,13 +151,29 @@ function buildTaperedStrokePolygon(
     });
   }
 
+  const clampedErase = Math.min(Math.max(eraseProgress, 0), 1);
+  if (clampedErase >= 0.995) {
+    return [];
+  }
+
+  const startIdx = Math.floor(centerPoints.length * 0.5 * clampedErase);
+  const endIdx = Math.max(
+    startIdx + 2,
+    Math.ceil(centerPoints.length * (1 - 0.5 * clampedErase))
+  );
+  const visibleCenterPoints = centerPoints.slice(startIdx, Math.min(endIdx, centerPoints.length));
+  if (visibleCenterPoints.length < 2) {
+    return [];
+  }
+
   const leftEdge: NormalizedPoint[] = [];
   const rightEdge: NormalizedPoint[] = [];
 
-  for (let i = 0; i < centerPoints.length; i++) {
-    const t = i / sampleCount;
-    const prev = centerPoints[Math.max(i - 1, 0)];
-    const next = centerPoints[Math.min(i + 1, centerPoints.length - 1)];
+  for (let i = 0; i < visibleCenterPoints.length; i++) {
+    const origIdx = startIdx + i;
+    const t = origIdx / sampleCount;
+    const prev = visibleCenterPoints[Math.max(i - 1, 0)];
+    const next = visibleCenterPoints[Math.min(i + 1, visibleCenterPoints.length - 1)];
     const tx = next.x - prev.x;
     const ty = next.y - prev.y;
     const tLen = Math.max(Math.hypot(tx, ty), 0.001);
@@ -166,7 +184,7 @@ function buildTaperedStrokePolygon(
     const pressureJitter = 1 + rng.nextSigned() * 0.14 * irr;
     const halfWidth = Math.max(0.35, strokeWidth * 0.5 * (0.28 + 0.72 * tipTaper) * pressureJitter);
 
-    const c = centerPoints[i];
+    const c = visibleCenterPoints[i];
     leftEdge.push({ x: c.x + normalX * halfWidth, y: c.y + normalY * halfWidth });
     rightEdge.push({ x: c.x - normalX * halfWidth, y: c.y - normalY * halfWidth });
   }
@@ -203,19 +221,22 @@ export function renderXMark(
   const strokeScale = Math.max(0.45, options.size / referenceSize);
   const scaledStroke = Math.max(options.strokeWidth, 1) * strokeScale;
 
+  const eraseProgress = options.eraseProgress ?? 0;
   const strokeOne = buildTaperedStrokePolygon(
     options.size,
     0,
     scaledStroke,
     options.irregularity,
-    options.seed
+    options.seed,
+    eraseProgress
   );
   const strokeTwo = buildTaperedStrokePolygon(
     options.size,
     1,
     scaledStroke,
     options.irregularity,
-    options.seed
+    options.seed,
+    eraseProgress
   );
 
   const rgba = parseHexColor(options.colorHex);
@@ -286,7 +307,8 @@ export function renderXMarkFromConfig(
   opacity: number,
   scale: number,
   vanishBlurPx: number = 0,
-  vanishProgress: number = 0
+  vanishProgress: number = 0,
+  eraseProgress: number = 0
 ): void {
   renderXMark(ctx, {
     centerX,
@@ -302,5 +324,6 @@ export function renderXMarkFromConfig(
     scale,
     vanishBlurPx,
     vanishProgress,
+    eraseProgress,
   });
 }

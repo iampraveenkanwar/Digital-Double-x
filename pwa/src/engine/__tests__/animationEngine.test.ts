@@ -312,4 +312,27 @@ describe('AnimationEngine', () => {
     expect(engine.getState().stage).toEqual({ type: 'atOrigin' });
     engine.destroy();
   });
+
+  it('supports step4 cornerErase mode with eraseProgress 0 to 1', async () => {
+    const engine = new AnimationEngine({
+      ...makeFastConfig([
+        { x: 0.3, y: 0.3 },
+        { x: 0.7, y: 0.7 },
+      ]),
+      step2: { trigger: 'autoDelay', delaySeconds: 0.01, speedSeconds: 0.05, transitionStyle: 'jump' },
+      step3: { trigger: 'autoDelay', delaySeconds: 0.01, speedSeconds: 0.05, transitionStyle: 'jump' },
+      step4: { trigger: 'touch', delaySeconds: 0.01, fadeDuration: 0.05, mode: 'cornerErase' },
+    });
+
+    await engine.handleTouchTrigger();
+    expect(engine.getState().currentStepNumber).toBe(3);
+    expect(engine.getState().eraseProgress).toBe(0);
+
+    await engine.handleTouchTrigger();
+    expect(engine.getState().currentStepNumber).toBe(4);
+    expect(engine.getState().stage).toEqual({ type: 'vanished' });
+    expect(engine.getState().eraseProgress).toBe(1);
+    expect(engine.getState().currentOpacity).toBe(0);
+    engine.destroy();
+  });
 });

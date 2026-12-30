@@ -19,6 +19,7 @@ export interface AnimationStateSnapshot {
   currentOpacity: number;
   currentScale: number;
   vanishProgress: number;
+  eraseProgress: number;
   isAnimating: boolean;
   currentWaypointIndex: number;
   currentStepNumber: 0 | 1 | 2 | 3 | 4;
@@ -83,6 +84,7 @@ export class AnimationEngine {
       currentOpacity: 0,
       currentScale: 1,
       vanishProgress: 0,
+      eraseProgress: 0,
       isAnimating: false,
       currentWaypointIndex: 0,
       currentStepNumber: 0,
@@ -383,6 +385,31 @@ export class AnimationEngine {
       currentStepNumber: 4,
     });
 
+    if (step4.mode === 'cornerErase') {
+      const startOpacity = this.state.currentOpacity;
+      this.setState({
+        stage: { type: 'vanishing' },
+        eraseProgress: 0,
+        vanishProgress: 0,
+      });
+      const completed = await this.animate(durationMs, runId, (progress) => {
+        const eased = easeInOutCubic(progress);
+        const tailFade = progress > 0.85 ? 1 - (progress - 0.85) / 0.15 : 1;
+        this.setState({
+          eraseProgress: eased,
+          currentOpacity: startOpacity * Math.max(0, tailFade),
+        });
+      });
+      if (!completed || !this.isRunActive(runId)) return false;
+      this.setState({
+        stage: { type: 'vanished' },
+        currentOpacity: 0,
+        eraseProgress: 1,
+        isAnimating: false,
+      });
+      return true;
+    }
+
     if (step4.mode === 'fadeOut') {
       const startOpacity = this.state.currentOpacity;
       this.setState({ stage: { type: 'vanishing' } });
@@ -506,6 +533,7 @@ export class AnimationEngine {
       currentOpacity: 0,
       currentScale: 0.88,
       vanishProgress: 0,
+      eraseProgress: 0,
     });
 
     const completed = await this.animate(durationMs, runId, (progress) => {

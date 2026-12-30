@@ -54,7 +54,7 @@ export const HomeLauncher: React.FC<HomeLauncherProps> = ({
         </>
       ) : (
         <div className="home-launcher-fallback">
-          <div className="mirage-kicker">Project Mirage</div>
+          <div className="mirage-kicker">Digital Double X</div>
           <h2 className="mirage-title" style={{ margin: 0 }}>
             Home Screen Ready
           </h2>

@@ -136,7 +136,8 @@ export const ImageCanvas: React.FC<ImageCanvasProps> = ({
           animationState.currentOpacity,
           animationState.currentScale,
           blurPx,
-          animationState.vanishProgress
+          animationState.vanishProgress,
+          animationState.eraseProgress
         );
       }
 
